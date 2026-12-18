@@ -1,0 +1,123 @@
+---
+/* Episode 0 of `python main.py config.example.yml`, drawn from the recorded run: the 57 nominal cell hexagons of the
+   19 sites, the 570 UEs where the episode placed them, the line to the cell each one joined (to the copy of that
+   site across the edge when the layout wraps around), and each UE's throughput. The SVG is complete without script;
+   run-map.ts animates it in four steps and adds hover. */
+import run from '../../data/home-run.json';
+
+const R = run.isd_m / 3; // nominal radius of a tri-sector hexagonal cell
+const rad = (deg: number) => (deg * Math.PI) / 180;
+const cellHex = (c: (typeof run.cells)[number]) => {
+	const cx = c.x + R * Math.cos(rad(c.bearing));
+	const cy = c.y + R * Math.sin(rad(c.bearing));
+	return Array.from({ length: 6 }, (_, k) => [cx + R * Math.cos(rad(c.bearing + 180 + 60 * k)), cy + R * Math.sin(rad(c.bearing + 180 + 60 * k))]);
+};
+const hexes = run.cells.map(cellHex);
+const all = hexes.flat().concat(run.ues.map((u) => [u[0], u[1]]));
+const pad = 30;
+const xmin = Math.min(...all.map((p) => p[0])) - pad;
+const xmax = Math.max(...all.map((p) => p[0])) + pad;
+const ymin = Math.min(...all.map((p) => p[1])) - pad;
+const ymax = Math.max(...all.map((p) => p[1])) + pad;
+const W = Math.round(xmax - xmin), H = Math.round(ymax - ymin);
+const X = (x: number) => (x - xmin).toFixed(1);
+const Y = (y: number) => (ymax - y).toFixed(1); // y points up in the simulator, down in SVG
+
+const bins = [
+	{ lo: 0, hi: 2, label: 'under 2' },
+	{ lo: 2, hi: 5, label: '2 to 5' },
+	{ lo: 5, hi: 10, label: '5 to 10' },
+	{ lo: 10, hi: 20, label: '10 to 20' },
+	{ lo: 20, hi: Infinity, label: '20 or more' },
+];
+const binOf = (t: number) => bins.findIndex((b) => t >= b.lo && t < b.hi);
+const counts = bins.map((_, i) => run.ues.filter((u) => binOf(u[4]) === i).length);
+const site = new Map(run.cells.map((c) => [c.id, c]));
+// A fixed scatter of start times, so the UEs do not appear in index order
+const delay = (i: number) => Math.round(((i * 0.6180339887) % 1) * 700);
+const cellData = run.cells.map((c, i) => ({ id: c.id, site: c.site, bearing: c.bearing, ues: c.ues, tput: c.tput, cx: X(hexes[i].reduce((s, p) => s + p[0], 0) / 6), cy: Y(hexes[i].reduce((s, p) => s + p[1], 0) / 6) }));
+const { stats } = run;
+const f2 = (v: number) => v.toFixed(2);
+---
+
+<figure class="g-fig g-runmap" id="the-run" data-stage="4" data-cells={JSON.stringify(cellData)}>
+	<div class="g-fig-head">
+		<div>
+			<p class="g-fig-title">The first episode of that run</p>
+			<p class="g-fig-sub">Recorded from <code>python main.py config.example.yml</code>: 19 sites, 57 cells, 570 UEs.</p>
+		</div>
+	</div>
+	<div class="g-story-bar">
+		<button type="button" class="g-play" aria-label="Replay the steps">
+			<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z" /></svg>
+		</button>
+		<div class="g-steps" role="group" aria-label="Steps">
+			<button type="button" class="g-step" data-step="1" aria-current="false"><b>1</b>Cells</button>
+			<button type="button" class="g-step" data-step="2" aria-current="false"><b>2</b>UEs</button>
+			<button type="button" class="g-step" data-step="3" aria-current="false"><b>3</b>Best cell</button>
+			<button type="button" class="g-step" data-step="4" aria-current="true"><b>4</b>Throughput</button>
+		</div>
+		<p class="g-narr" aria-live="polite">Each UE's throughput follows from the effective SINR of its CSI-RS beam.</p>
+	</div>
+	<div class="g-runmap-body">
+		<div class="g-plot g-runmap-plot">
+			<svg viewBox={`0 0 ${W} ${H}`} role="img" tabindex="0"
+				aria-label={`Map of the episode: 57 hexagonal cells on 19 sites and 570 UEs shaded by throughput, mean ${f2(stats.mean_Mbps)} Mbps. Use the arrow keys to read the cells one by one.`}>
+				<g class="cells">
+					{hexes.map((h, i) => (
+						<polygon class="cell" data-i={i} points={h.map((p) => `${X(p[0])},${Y(p[1])}`).join(' ')} />
+					))}
+				</g>
+				<g class="links" aria-hidden="true">
+					{run.ues.map((u, i) => {
+						const c = site.get(u[2])!;
+						const [sx, sy] = run.shifts_m[u[3]];
+						return <line class:list={['link', { wrapped: u[3] > 0 }]} data-cell={u[2]} x1={X(u[0])} y1={Y(u[1])} x2={X(c.x + sx)} y2={Y(c.y + sy)} pathLength="1" style={`--d:${delay(i)}ms`} />;
+					})}
+				</g>
+				<g class="ues" aria-hidden="true">
+					{run.ues.map((u, i) => (
+						<circle class={`ue b${binOf(u[4])}`} data-cell={u[2]} cx={X(u[0])} cy={Y(u[1])} r="12" style={`--d:${delay(i)}ms`} />
+					))}
+				</g>
+				<g class="sites" aria-hidden="true">
+					{[...new Map(run.cells.map((c) => [c.site, c])).values()].map((c) => (
+						<circle class="site" cx={X(c.x)} cy={Y(c.y)} r="17" />
+					))}
+				</g>
+			</svg>
+			<div class="g-tip" aria-hidden="true"></div>
+		</div>
+		<div class="g-runmap-side">
+			<p class="g-runmap-key-title">Throughput per UE, Mbps</p>
+			<ul class="g-runmap-key">
+				{bins.map((b, i) => (
+					<li><span class={`g-swatch b${i}`} />{b.label}<em>{counts[i]} UEs</em></li>
+				))}
+			</ul>
+			<dl class="g-runmap-stats">
+				<div><dt>Mean</dt><dd>{f2(stats.mean_Mbps)}<small>Mbps</small></dd></div>
+				<div><dt>5th percentile</dt><dd>{f2(stats.p5_Mbps)}<small>Mbps</small></dd></div>
+				<div><dt>Median</dt><dd>{f2(stats.median_Mbps)}<small>Mbps</small></dd></div>
+			</dl>
+			<p class="g-runmap-note">Point at a cell to see the UEs it serves.</p>
+		</div>
+	</div>
+	<details class="g-table-toggle">
+		<summary>The steps in words</summary>
+		<ol>
+			<li>Cells: 19 sites 500 m apart, three cells each, in the ITU-R M.2135 urban macro layout.</li>
+			<li>UEs: 570, placed uniformly at random with the episode's seed.</li>
+			<li>Best cell: each UE joins the cell of its strongest SSB beam. The layout wraps around, so {run.ues.filter((u) => u[3] > 0).length} UEs near the edge join a cell across the opposite edge.</li>
+			<li>Throughput: from the effective SINR of each UE's CSI-RS beam. Mean {f2(stats.mean_Mbps)} Mbps, 5th percentile {f2(stats.p5_Mbps)} Mbps, median {f2(stats.median_Mbps)} Mbps, highest {f2(stats.max_Mbps)} Mbps.</li>
+		</ol>
+	</details>
+</figure>
+
+<script>
+	import { mountRunMap } from '../../lib/home/run-map';
+	for (const root of document.querySelectorAll<HTMLElement>('.g-runmap:not([data-mounted])')) {
+		root.dataset.mounted = '';
+		mountRunMap(root);
+	}
+</script>

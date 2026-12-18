@@ -1,0 +1,68 @@
+---
+/* The ComBO pipeline: seed with the known policies, split the network into communities,
+   search each community in turn, sweep again, then polish across communities. */
+import Diagram from '../../diagram/Diagram.astro';
+import DNode from '../../diagram/DNode.astro';
+import DEdge from '../../diagram/DEdge.astro';
+import { edge, rounded, arrowhead, type Box } from '../../../lib/diagram';
+
+const W = 880, H = 360;
+const b = (x: number, y: number, w = 150, h = 66): Box => ({ x, y, w, h });
+const N = {
+	seed: b(28, 70), leiden: b(204, 70), turbo: b(380, 70, 170), sweep: b(576, 70), polish: b(720, 230, 140),
+	twin: b(290, 238, 300, 62),
+};
+const e = {
+	sl: edge(N.seed, N.leiden), lt: edge(N.leiden, N.turbo), ts: edge(N.turbo, N.sweep),
+	sp: edge(N.sweep, N.polish, 'r', 't'),
+	tw: edge(N.turbo, N.twin, 'b', 't', { shiftA: 0, shiftB: 30 }), pw: edge(N.polish, N.twin, 'l', 'r'),
+};
+// The sweep goes back to the next community until all are done
+const loopPts: [number, number][] = [[N.sweep.x + N.sweep.w / 2, N.sweep.y], [N.sweep.x + N.sweep.w / 2, 30], [N.turbo.x + N.turbo.w / 2, 30], [N.turbo.x + N.turbo.w / 2, N.turbo.y]];
+const loop = { d: rounded(loopPts, 12), arrow: arrowhead(loopPts) };
+const story = [
+	{ step: 1, dur: 3200, cap: 'Seed the search with the threshold policies and the all-on and all-off extremes.', ev: [[0, 'active', ['seed']]] },
+	{ step: 2, dur: 3400, cap: 'Leiden splits the fallback graph into communities of strongly coupled cells.', ev: [[0, 'move', 'seed>leiden'], [500, 'active', ['leiden']], [900, 'check', 'leiden', '9 or 10 communities, 6 to 20 cells']] },
+	{ step: 3, dur: 4200, cap: 'TuRBO searches one community at a time; every candidate is scored on the whole network.', ev: [[0, 'move', 'leiden>turbo'], [500, 'active', ['turbo']], [900, 'move', 'turbo>twin'], [1400, 'active', ['turbo', 'twin']], [1800, 'check', 'twin', 'reward of the full network']] },
+	{ step: 4, dur: 3800, cap: 'Apply the community\'s best states and move on; after a flat sweep, restart from a perturbed best.', ev: [[0, 'move', 'turbo>sweep'], [500, 'active', ['sweep']], [1100, 'move', 'sweep>turbo'], [1600, 'active', ['turbo']]] },
+	{ step: 5, dur: 3800, cap: 'A short joint search across all cells catches interactions between communities.', ev: [[0, 'move', 'sweep>polish'], [600, 'active', ['polish']], [1100, 'move', 'polish>twin'], [1600, 'active', ['polish', 'twin']]] },
+];
+---
+
+<Diagram
+	title="The ComBO pipeline"
+	sub="Smaller searches over coupled cells instead of one search over 114."
+	width={W}
+	height={H}
+	label="ComBO pipeline: seed configurations, Leiden community detection on the fallback graph, a TuRBO search per community scored on the full network in Giulia, sequential sweeps over the communities with perturbed restarts, and a final joint polish across all cells."
+	story={story}
+	steps={[
+		{ step: 1, label: 'Seed' },
+		{ step: 2, label: 'Communities' },
+		{ step: 3, label: 'Search' },
+		{ step: 4, label: 'Sweep' },
+		{ step: 5, label: 'Polish' },
+	]}
+	wide
+>
+	<DEdge edge="seed>leiden" d={e.sl.d} arrow={e.sl.arrow} />
+	<DEdge edge="leiden>turbo" d={e.lt.d} arrow={e.lt.arrow} />
+	<DEdge edge="turbo>sweep" d={e.ts.d} arrow={e.ts.arrow} />
+	<DEdge edge="sweep>turbo" d={loop.d} arrow={loop.arrow} dashed />
+	<text class="edge-label" x={(N.turbo.x + N.sweep.x + N.sweep.w) / 2} y="22" text-anchor="middle">next community</text>
+	<DEdge edge="sweep>polish" d={e.sp.d} arrow={e.sp.arrow} />
+	<DEdge edge="turbo>twin" d={e.tw.d} arrow={e.tw.arrow} dashed />
+	<DEdge edge="polish>twin" d={e.pw.d} arrow={e.pw.arrow} dashed />
+	<DNode id="seed" {...N.seed} title="Seed" sub="known policies" tone="soft" />
+	<DNode id="leiden" {...N.leiden} title="Communities" sub="Leiden, γ = 1" tone="1" />
+	<DNode id="turbo" {...N.turbo} title="Community TuRBO" sub="Hamming trust region" tone="1" />
+	<DNode id="sweep" {...N.sweep} title="Sweep" sub="apply, next, restart" tone="1" />
+	<DNode id="polish" {...N.polish} title="Joint polish" sub="all 114 cells" tone="2" />
+	<DNode id="twin" {...N.twin} title="Giulia digital twin" sub="evaluates every candidate on the full network" tone="soft" />
+
+	<Fragment slot="caption">
+		The fallback graph is the matrix Giulia's pairing already computes. Optimizing one community at a time keeps each
+		search small; repeated sweeps let earlier choices be revised as the network changes; the final joint search allows
+		cells of different communities to change together, which no single community search can.
+	</Fragment>
+</Diagram>

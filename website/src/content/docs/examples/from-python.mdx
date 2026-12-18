@@ -1,0 +1,37 @@
+---
+title: Run from Python
+description: 'Load a configuration file and start the run from your own script, as main.py does.'
+sidebar:
+  order: 1
+---
+
+`main.py` does two things: it loads the YAML file into an `InputConfig`, and it calls the entry point that
+`InputConfig.run()` returns. Your own script can do the same, and look at what it is about to run.
+
+```python title="run_from_python.py"
+import os
+import sys
+
+sys.path.insert(1, os.getcwd())   # run from the repository root
+
+from giulia.inputs import InputConfig
+
+if __name__ == "__main__":
+    config = InputConfig.load("config.example.yml")
+    giulia_main, args = config.run()   # resolves the entry point and its options
+    print("entry point options:", " ".join(args))
+    giulia_main(args, config)          # runs the simulation on the main thread
+```
+
+```shell
+python run_from_python.py
+```
+
+The first line it prints is the configuration turned into the options of the entry point; empty entries are left out:
+
+```text
+entry point options: --preset=GiuliaStd --scenario_model=ITU_R_M2135_UMa --ue_distribution=uniform --link_direction=downlink --snapshots=2 --enable_GPU=True --log_level=0 --save_results=1
+```
+
+The simulation follows, exactly as in the [first simulation](/start/first-simulation/), and writes the same files.
+Keep the call on the main thread: PyTorch and Mitsuba must start and stop there.

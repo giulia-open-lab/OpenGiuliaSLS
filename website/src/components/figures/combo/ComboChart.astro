@@ -1,0 +1,82 @@
+---
+/* ComBO against its baselines: one metric and one scenario at a time, all values in the tooltip. */
+import ChartFrame from '../ChartFrame.astro';
+import type { BarSpec, BarView, Category } from '../../../lib/charts/types';
+import { fmt } from '../../../lib/svg';
+import { SCENARIOS, METRICS, roleOf, shortLabel, type Row } from './common';
+
+const configs = SCENARIOS[0].rows.map((r) => r.config);
+const categories: Category[] = configs.map((c) => ({ key: c, label: shortLabel(c), cls: roleOf(c), focus: c === 'ComBO' || c === 'BO' }));
+const get = (rows: Row[], config: string) => rows.find((r) => r.config === config)!;
+
+const take = (metric: string, rows: Row[]) => {
+	const cb = get(rows, 'ComBO'), bo = get(rows, 'BO'), off = get(rows, 'All Off'), on = get(rows, 'No CS');
+	if (metric === 'reward') return `ComBO <b>${fmt(cb.reward, 3)}</b>, the highest of all, ${fmt((cb.reward / bo.reward - 1) * 100, 1)}% above global BO at ${fmt(bo.reward, 3)}.`;
+	if (metric === 'active_cells') return `ComBO keeps <b>${fmt(cb.active_cells, 0)}</b> of 114 cells on, global BO ${fmt(bo.active_cells, bo.active_cells % 1 ? 2 : 0)}: fewer is not the goal.`;
+	if (metric === 'power') return `ComBO draws <b>${fmt(cb.power, 2)}</b> of the power range, global BO ${fmt(bo.power, 2)}, all cells on ${fmt(on.power, 2)}.`;
+	if (metric === 'sat_mean') return `Mean satisfaction: ComBO <b>${fmt(cb.sat_mean, 2)}</b>, global BO ${fmt(bo.sat_mean, 2)}, every cell off ${fmt(off.sat_mean, 2)}.`;
+	return `The worst-served 5%: ComBO <b>${fmt(cb.sat_p5, 2)}</b>, global BO ${fmt(bo.sat_p5, 2)}, all cells on ${fmt(on.sat_p5, 2)}.`;
+};
+
+const views: BarView[] = METRICS.flatMap((m) =>
+	SCENARIOS.map((s) => ({
+		key: `${m.key}|${s.key}`,
+		max: m.max,
+		min: m.min,
+		digits: m.digits,
+		valueTitle: m.label,
+		values: configs.map((c) => [get(s.rows, c)[m.key] as number]),
+		tips: configs.map((c) => {
+			const r = get(s.rows, c);
+			return [
+				{ cls: roleOf(c), value: fmt(r.reward, 3), name: 'reward' },
+				{ cls: roleOf(c), value: fmt(r.active_cells, r.active_cells % 1 ? 2 : 0), name: 'active terrestrial cells' },
+				{ cls: roleOf(c), value: fmt(r.power, 3), name: 'normalized power' },
+				{ cls: roleOf(c), value: fmt(r.sat_mean, 3), name: 'mean satisfaction' },
+				{ cls: roleOf(c), value: fmt(r.sat_p5, 3), name: '5th-percentile satisfaction' },
+			];
+		}),
+		take: take(m.key, s.rows),
+	})),
+);
+const spec: BarSpec = {
+	kind: 'bar',
+	orientation: 'vertical',
+	width: 720,
+	height: 330,
+	margin: { l: 54, r: 12, t: 36, b: 56 },
+	categories,
+	series: [{ key: 'v', label: 'value', cls: 'base' }],
+	views,
+	valueTitle: 'Reward',
+	unit: '',
+	digits: 2,
+	labels: 'focus',
+	label: 'Bars of one metric for ComBO, global Bayesian optimization, the threshold policies and the two extremes, in one scenario.',
+};
+const rows = SCENARIOS.flatMap((s) => s.rows.map((r) => [s.label, r.config, fmt(r.reward, 3), fmt(r.active_cells, r.active_cells % 1 ? 2 : 0), fmt(r.power, 3), fmt(r.sat_mean, 3), fmt(r.sat_p5, 3)]));
+---
+
+<ChartFrame
+	spec={spec}
+	title="ComBO against the baselines"
+	sub="Hover a bar for all five figures of that configuration."
+	controls={[
+		{ name: 'metric', label: 'Metric', initial: 'reward', options: METRICS.map((m) => ({ value: m.key, label: m.label })) },
+		{ name: 'scenario', label: 'Scenario', initial: 'low-6', options: SCENARIOS.map((s) => ({ value: s.key, label: s.label })) },
+	]}
+	legend={[
+		{ cls: 's1', label: 'ComBO' },
+		{ cls: 's2', label: 'global BO' },
+		{ cls: 'base', label: 'hierarchical threshold policy H' },
+		{ cls: 'base-2', label: 'non-hierarchical NH, and the extremes' },
+	]}
+	table={{ head: ['Scenario', 'Configuration', 'Reward', 'Active cells', 'Normalized power', 'Mean satisfaction', '5th-pct satisfaction'], rows }}
+	wide
+	take
+>
+	H and NH are Giulia's distributed carrier shutdown in the hierarchical and non-hierarchical Hypercell pairings, each
+	with the threshold pairs (Θ<sub>off</sub>, Θ<sub>on</sub>) = (0.1, 0.6), (0.3, 0.7) and (0.5, 0.9). All Off and No CS
+	switch every terrestrial cell off or keep every one on. For global BO and ComBO, each value is the mean of three
+	independent runs, evaluated on an environment the optimizer never saw.
+</ChartFrame>

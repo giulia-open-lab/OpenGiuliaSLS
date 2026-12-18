@@ -1,0 +1,55 @@
+---
+/* The home page. Starlight's frame (header, search, theme, footer) around the taste-skill "script" opening and its
+   story: the result, the cost of fidelity, an edit and its effect, one value followed into a file, what each episode
+   rebuilds, the flag pitfall, the network of the ComBO study, and the run read back. */
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import Opening from '../components/home/Opening.astro';
+import SiteViews from '../components/home/SiteViews.astro';
+import EditSample from '../components/home/EditSample.astro';
+import ColumnDetail from '../components/home/ColumnDetail.astro';
+import Lifecycle from '../components/home/Lifecycle.astro';
+import FlagCheck from '../components/home/FlagCheck.astro';
+import NetworkScene from '../components/scenes/NetworkScene.astro';
+import ReadBack from '../components/home/ReadBack.astro';
+import { href } from '../site.mjs';
+import '../styles/kit-menu.css';
+import '../styles/home.css';
+---
+
+<StarlightPage
+	frontmatter={{
+		title: 'Giulia',
+		description:
+			'Giulia is an event-driven system-level simulator for radio access networks, with GPU-accelerated 3GPP and ITU-R channel models and interfaces for optimization agents.',
+		template: 'splash',
+		hero: { title: 'Giulia' },
+		editUrl: false,
+		head: [{ tag: 'title', content: 'Giulia: a system-level simulator for radio access networks' }],
+	}}
+>
+	<div class="not-content g-home">
+		<Opening />
+		<div class="ts-flow">
+			<SiteViews />
+			<EditSample />
+			<ColumnDetail />
+			<Lifecycle />
+			<FlagCheck />
+			<section class="piece-7" aria-labelledby="g-study-h">
+				<h2 class="heading" id="g-study-h">A study built on it: ComBO</h2>
+				<div class="work">
+					<NetworkScene bleed title="The network of the ComBO study" sub="19 sites with a 4G coverage layer and a 5G capacity layer, under a HAPS.">
+						<Fragment slot="caption">
+							ComBO, built on Giulia, decides which cells sleep, one community of interacting cells at a time. Averaged over
+							four scenarios of traffic and hour, it used 44% less terrestrial power than global Bayesian optimization.
+							<a href={href('/combo/')}>The case study</a>
+						</Fragment>
+					</NetworkScene>
+				</div>
+			</section>
+			<ReadBack />
+		</div>
+	</div>
+</StarlightPage>
+
+<script src="../lib/home/kit/menu.js"></script>

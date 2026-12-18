@@ -1,0 +1,121 @@
+{
+ "npz_vs_parquet": {
+  "campaigns": [
+   {
+    "label": "5 × 10",
+    "steps": 50,
+    "ue_rows": 28500,
+    "npz_MiB": 34.2,
+    "parquet_MiB": 27.9
+   },
+   {
+    "label": "10 × 60",
+    "steps": 600,
+    "ue_rows": 342000,
+    "npz_MiB": 410.6,
+    "parquet_MiB": 244.5
+   },
+   {
+    "label": "10 × 150",
+    "steps": 1500,
+    "ue_rows": 855000,
+    "npz_MiB": 1026.4,
+    "parquet_MiB": 518.3
+   }
+  ],
+  "reads_s": [
+   {
+    "op": "Discover contents",
+    "npz": 0.001,
+    "parquet": 0.002
+   },
+   {
+    "op": "Read one quantity in full",
+    "npz": 0.004,
+    "parquet": 0.013
+   },
+   {
+    "op": "Read one network realization",
+    "npz": 0.004,
+    "parquet": 0.013
+   },
+   {
+    "op": "Read one realization of a 2-D quantity",
+    "npz": 0.163,
+    "parquet": 0.152
+   },
+   {
+    "op": "Read all output",
+    "npz": 0.453,
+    "parquet": 0.371
+   }
+  ],
+  "npz_kpis": 40,
+  "parquet_columns": 318,
+  "parquet_structures": 7
+ },
+ "parquet_vs_csv": [
+  {
+   "op": "Size on disk",
+   "unit": "MB",
+   "parquet": 542,
+   "csv": 2926,
+   "csv_gzip": 827
+  },
+  {
+   "op": "Write the table",
+   "unit": "s",
+   "parquet": 2.7,
+   "csv": 89.3,
+   "csv_gzip": 159.2
+  },
+  {
+   "op": "List columns and types",
+   "unit": "s",
+   "parquet": 0.005,
+   "csv": null,
+   "csv_gzip": null
+  },
+  {
+   "op": "Read the whole table",
+   "unit": "s",
+   "parquet": 0.36,
+   "csv": 10.5,
+   "csv_gzip": 17.3,
+   "ram_MB": {
+    "parquet": 2606,
+    "csv": 2100,
+    "csv_gzip": 2100
+   }
+  },
+  {
+   "op": "Read one column",
+   "unit": "s",
+   "parquet": 0.019,
+   "csv": 5.34,
+   "csv_gzip": null,
+   "ram_MB": {
+    "parquet": 136,
+    "csv": 124
+   }
+  },
+  {
+   "op": "Read one episode and step",
+   "unit": "s",
+   "parquet": 0.019,
+   "csv": 5.34,
+   "csv_gzip": null,
+   "ram_MB": {
+    "parquet": 185,
+    "csv": 141
+   }
+  },
+  {
+   "op": "Columns read back with another type",
+   "unit": "",
+   "parquet": 0,
+   "csv": 7,
+   "csv_gzip": 7
+  }
+ ]
+}

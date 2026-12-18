@@ -1,0 +1,34 @@
+---
+/* What a run builds once, what each episode rebuilds and what each step re-runs, as the code divides them. */
+import { href } from '../../site.mjs';
+---
+
+<section class="piece-5 g-life">
+	<h2 class="heading">Each episode rebuilds only what moves</h2>
+	<div class="records g-life-cols">
+		<div class="g-life-col">
+			<h3>Once per run</h3>
+			<ul>
+				<li>The playground and its sites</li>
+				<li>The network table: cells, carriers, arrays, codebooks</li>
+				<li>The cell pairing, cached on disk</li>
+				<li>BLER curves, mutual-information tables, shadowing maps</li>
+			</ul>
+		</div>
+		<div class="g-life-col">
+			<h3>Every episode</h3>
+			<ul>
+				<li>UE positions, from the next seed</li>
+				<li>Every module that depends on them, registered with the event engine</li>
+			</ul>
+		</div>
+		<div class="g-life-col">
+			<h3>Every step</h3>
+			<ul>
+				<li>The events that are due, each at its own interval</li>
+				<li>The KPIs, read once the step ends</li>
+			</ul>
+		</div>
+		<p class="g-life-more"><a href={href('/reference/initialization/')}>Initialization</a> and <a href={href('/reference/processing/')}>Processing and events</a> describe each part.</p>
+	</div>
+</section>

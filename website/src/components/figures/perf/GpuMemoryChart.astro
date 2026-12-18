@@ -1,0 +1,84 @@
+---
+/* Average and peak GPU memory of one episode, per preset. */
+import ChartFrame from '../ChartFrame.astro';
+import perf from '../../../data/performance.json';
+import type { BarSpec } from '../../../lib/charts/types';
+import { fmt } from '../../../lib/svg';
+
+const ml = perf.scenarios.multilayer, uma = perf.scenarios.uma;
+const avgCut = 1 - ml.gpu_avg_GiB.GiuliaMfl / ml.gpu_avg_GiB.GiuliaStd;
+const peakCut = 1 - ml.gpu_peak_GiB.GiuliaMfl / ml.gpu_peak_GiB.GiuliaStd;
+
+const spec: BarSpec = {
+	kind: 'bar',
+	orientation: 'vertical',
+	width: 560,
+	height: 330,
+	margin: { l: 56, r: 16, t: 36, b: 44 },
+	categories: [
+		{ key: 'GiuliaStd', label: 'GiuliaStd', cls: 's1' },
+		{ key: 'GiuliaMfl', label: 'GiuliaMfl', cls: 's2' },
+	],
+	series: [
+		{ key: 'avg', label: 'average', cls: 's1', byCategory: true },
+		{ key: 'peak', label: 'peak', cls: 's1', byCategory: true, hatch: true },
+	],
+	views: [
+		{
+			key: 'multilayer',
+			max: 12,
+			valueTitle: 'GPU memory (GiB)',
+			unit: 'GiB',
+			digits: 2,
+			values: [
+				[ml.gpu_avg_GiB.GiuliaStd, ml.gpu_peak_GiB.GiuliaStd],
+				[ml.gpu_avg_GiB.GiuliaMfl, ml.gpu_peak_GiB.GiuliaMfl],
+			],
+			take: `GiuliaMfl cuts the average by <b>${fmt(avgCut * 100)}%</b> and the peak by <b>${fmt(peakCut * 100)}%</b>: its benefit is memory more than time.`,
+		},
+		{
+			key: 'uma',
+			max: 150,
+			valueTitle: 'GPU memory (MiB)',
+			unit: 'MiB',
+			digits: 1,
+			values: [
+				[uma.gpu_avg_MiB.GiuliaStd, uma.gpu_peak_MiB.GiuliaStd],
+				[uma.gpu_avg_MiB.GiuliaMfl, uma.gpu_peak_MiB.GiuliaMfl],
+			],
+			take: `Under <b>${fmt(uma.gpu_peak_MiB.GiuliaStd)} MiB</b> at the peak: one antenna element and one beam per cell leave little to hold.`,
+		},
+	],
+	valueTitle: 'GPU memory (GiB)',
+	unit: 'GiB',
+	digits: 2,
+	labels: 'all',
+	label: 'Grouped bars of the average and peak GPU memory of one episode, for GiuliaStd and GiuliaMfl.',
+};
+---
+
+<ChartFrame
+	spec={spec}
+	title="GPU memory of one episode"
+	sub="PyTorch allocator: the average, sampled every 5 ms, and the peak."
+	controls={[{ name: 'scenario', label: 'Scenario', initial: 'multilayer', options: [{ value: 'multilayer', label: '4G/5G multilayer' }, { value: 'uma', label: 'ITU-R M.2135 UMa' }] }]}
+	legend={[
+		{ cls: 's1', label: 'GiuliaStd' },
+		{ cls: 's2', label: 'GiuliaMfl' },
+		{ cls: 'base', label: 'peak (hatched)', key: 'hatch' },
+	]}
+	table={{
+		head: ['Scenario and preset', 'Average GPU', 'Peak GPU', 'Average host RAM', 'Peak host RAM'],
+		rows: [
+			['4G/5G multilayer, GiuliaStd', `${ml.gpu_avg_GiB.GiuliaStd.toFixed(2)} GiB`, `${ml.gpu_peak_GiB.GiuliaStd} GiB`, `${ml.host_avg_GiB.GiuliaStd} GiB`, `${ml.host_peak_GiB.GiuliaStd} GiB`],
+			['4G/5G multilayer, GiuliaMfl', `${ml.gpu_avg_GiB.GiuliaMfl.toFixed(2)} GiB`, `${ml.gpu_peak_GiB.GiuliaMfl} GiB`, `${ml.host_avg_GiB.GiuliaMfl} GiB`, `${ml.host_peak_GiB.GiuliaMfl} GiB`],
+			['ITU-R M.2135 UMa, GiuliaStd', `${uma.gpu_avg_MiB.GiuliaStd.toFixed(1)} MiB`, `${uma.gpu_peak_MiB.GiuliaStd} MiB`, `${uma.host_avg_GiB.GiuliaStd} GiB`, `${uma.host_peak_GiB.GiuliaStd} GiB`],
+			['ITU-R M.2135 UMa, GiuliaMfl', `${uma.gpu_avg_MiB.GiuliaMfl.toFixed(1)} MiB`, `${uma.gpu_peak_MiB.GiuliaMfl} MiB`, `${uma.host_avg_GiB.GiuliaMfl} GiB`, `${uma.host_peak_GiB.GiuliaMfl} GiB`],
+		],
+	}}
+	take
+>
+	The peak decides whether a run fits on the GPU; the average decides how many runs can share it. Host memory grows far
+	less, from about 2 GiB to 5 GiB, because the per-PRB and per-beam tensors live on the GPU; the 2 GiB floor is the
+	interpreter, the scientific stack and the PyTorch and CUDA runtimes.
+</ChartFrame>

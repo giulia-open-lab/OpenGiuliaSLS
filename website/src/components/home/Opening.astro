@@ -1,0 +1,57 @@
+---
+/* The opening: one sentence off centre with the name slightly larger, the section links beside it, the template's
+   first lines as a sample that opens in place into the run it produced, and the main action. */
+import RunMap from './RunMap.astro';
+import { href } from '../../site.mjs';
+---
+
+<section class="ts-script g-opening" data-state="closed">
+	<h1 class="title" id="_top"><span class="g-name">Giulia</span> simulates whole radio access networks on one GPU.</h1>
+	<nav class="menu" data-ts-menu aria-label="Documentation">
+		<a href={href('/examples/')}>Examples</a>
+		<a href={href('/api/')}>API</a>
+		<a href={href('/combo/')}>ComBO</a>
+		<a href={href('/publications/')}>Publications</a>
+		<a href={href('/reference/architecture/')} data-ts-keep>Reference manual</a>
+	</nav>
+	<p class="context">Each user’s channel, each cell’s power, in 3GPP and ITU-R scenarios. Developed at UPV for research on optimization and energy saving.</p>
+	<div class="work">
+		<div class="g-sample">
+			<p class="g-sample-name">config.example.yml</p>
+			<pre><code><span class="k">args:</span>
+  <span class="k">preset:</span> <span class="v">'GiuliaStd'</span>
+  <span class="k">scenario_model:</span> <span class="v">'ITU_R_M2135_UMa'</span>
+  <span class="k">ue_distribution:</span> <span class="v">'uniform'</span>
+  <span class="k">snapshots:</span> <span class="v">2</span></code></pre>
+			<button type="button" class="g-sample-open" aria-expanded="false" aria-controls="the-run">
+				<span>Show the run it produced</span>
+				<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5 6 8.5 10 4.5" /></svg>
+			</button>
+		</div>
+	</div>
+	<div class="action">
+		<a class="ts-button" href={href('/start/')}>Get started</a>
+	</div>
+	<div class="demo">
+		<RunMap />
+	</div>
+</section>
+
+<script>
+	import { reducedMotion } from '../../lib/svg';
+	for (const root of document.querySelectorAll<HTMLElement>('.g-opening')) {
+		const button = root.querySelector<HTMLButtonElement>('.g-sample-open')!;
+		const label = button.querySelector('span')!;
+		const map = root.querySelector<HTMLElement>('.g-runmap')!;
+		button.addEventListener('click', () => {
+			const open = root.dataset.state !== 'open';
+			root.dataset.state = open ? 'open' : 'closed';
+			button.setAttribute('aria-expanded', String(open));
+			label.textContent = open ? 'Hide the run' : 'Show the run it produced';
+			if (open) {
+				map.dispatchEvent(new CustomEvent('g:play'));
+				map.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+			}
+		});
+	}
+</script>

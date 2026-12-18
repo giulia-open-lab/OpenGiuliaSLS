@@ -1,0 +1,77 @@
+---
+title: Switch cells off with Dedalo
+description: 'A minimal Dedalo realization that puts the 5G carriers of three sites to sleep for one episode, and the power it saves.'
+sidebar:
+  order: 6
+---
+
+[Dedalo](/reference/dedalo/) changes a live simulation without reaching into it. This realization sets the initial
+state of chosen radio units before an episode; the script runs the 4G/5G network twice, first with every cell on, then
+with the three 5G sectors of three sites asleep, and reads the radio-unit power back through SaveAble.
+
+```python title="dedalo_shutdown.py"
+"""Switch the 5G carriers of three sites off for one episode, through Dedalo, and compare the power."""
+import os
+import sys
+
+sys.path.insert(1, os.getcwd())   # run from the repository root
+
+from dedalo.dedalo import Dedalo
+from examples.giulia_EV import get_giulia_class
+from giulia.outputs.saveable import Saveable
+
+
+class DedaloShutdown(Dedalo):
+    """Switch selected cells off for one episode."""
+
+    def __init__(self, giulia, off_cells=()):
+        super().__init__(giulia)
+        self.off_cells = list(off_cells)
+
+    def process_static(self, episode_index=0, **kwargs):
+        all_cells = self.get_cell_names(None)
+        status = ["carrier_shutdown" if cell in self.off_cells else "active" for cell in all_cells]
+        self.set_giulia_network_df_ep(all_cells, "radio_unit_initial_status", status)
+
+    def process_realTime(self, step_index=0, **kwargs):
+        pass  # nothing changes from one step to the next
+
+
+Giulia = get_giulia_class("GiuliaStd")
+g = Giulia("GiuliaStd", "3GPPTR38_901_4G_5G_multilayer", None, "uniform", None, "downlink", None, 0, 0, 2, 0, True)
+
+df = g.network_deployment_obj.df_ep
+capacity = df[df["cell_role"] == "capacity"]
+first_sites = [int(s) for s in sorted(capacity["site_ID"].unique())[:3]]
+off = capacity[capacity["site_ID"].isin(first_sites)]["name"].tolist()   # 3 sites x 3 sectors
+print(f"Switching off {len(off)} capacity cells on sites {first_sites}")
+
+for episode, off_cells in enumerate([[], off]):
+    dedalo = DedaloShutdown(g, off_cells)
+    dedalo.process_static(episode)
+    g.configure(episode, 1e6)
+    dedalo.process_realTime(0)
+    g.run_simulation(0, 1e6)
+    ru_kW = Saveable.get("Power_Consumption.power_consumption_per_radio_unit_kW")
+    statuses = Saveable.get("BaseStations.cell_radio_unit_statuses")
+    asleep = sum(1 for s in statuses if s == "carrier_shutdown")
+    print(f"episode {episode}: {asleep:3d} cells asleep, radio units draw {sum(ru_kW):.3f} kW in total")
+```
+
+```shell
+python dedalo_shutdown.py
+```
+
+```text
+Switching off 9 capacity cells on sites [19, 20, 21]
+episode 0:   0 cells asleep, radio units draw 16.667 kW in total
+episode 1:   9 cells asleep, radio units draw 16.399 kW in total
+```
+
+It took 19 s with the pairing cached. The three radio units save 268 W together, about 89 W each: a whole radio unit
+asleep loses its static power as well as its transmit power. Switching off one sector per site instead would save far
+less, as [Energy efficiency](/reference/energy-efficiency/#what-it-saves) explains.
+
+The state is applied in `process_static()`, before `configure()`, because it holds for the whole episode and the
+cells are rebuilt by `configure()`; no re-processing is needed. `process_realTime()` has nothing to do here, but
+every realization must define it.

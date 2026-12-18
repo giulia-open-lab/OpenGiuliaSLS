@@ -1,0 +1,103 @@
+---
+/* The twelve costliest modules of one episode, for each scenario, GiuliaStd against GiuliaMfl. */
+import ChartFrame from '../ChartFrame.astro';
+import perf from '../../../data/performance.json';
+import type { BarSpec, BarView, Category } from '../../../lib/charts/types';
+import { fmt } from '../../../lib/svg';
+
+// Readable names for the classes; the class name stays in the data table
+const NAMES: Record<string, string> = {
+	Precoded_Channel_Gain_CSI_RS_ue_to_cell: 'Precoded channel, CSI-RS',
+	Precoded_Channel_Gain_SSB_ue_to_cell: 'Precoded channel, SSB',
+	Precoded_Channel_Gain_SSB_no_fast_fading_ue_to_cell: 'Precoded channel, SSB, no fading',
+	RSRP_CSI_RS: 'RSRP, CSI-RS',
+	RSS_CSI_RS: 'RSS, CSI-RS',
+	SINR_CSI_RS: 'SINR, CSI-RS',
+	RSRP_SSB: 'RSRP, SSB',
+	RSS_SSB: 'RSS, SSB',
+	RSRP_SSB_no_fast_fading: 'RSRP, SSB, no fading',
+	RSRP_CRS_no_fast_fading: 'RSRP, CRS, no fading',
+	'MAC _run': 'MAC scheduler, per cell',
+	Distance_Angles_ueAnt_to_cellAnt: 'Geometry, per antenna element',
+	Distance_Angles_ue_to_cell: 'Geometry, UE to cell',
+	Array_Steering_Vector: 'Array steering vectors',
+	UE_Deployment: 'UE deployment',
+	Antenna_Array_UE: 'UE antenna arrays',
+	Fast_Fading_Gain: 'Fast fading',
+	LoS_Channel: 'LoS channel',
+	Channel: 'Composite channel',
+	Cell_Selection_SSB: 'Cell selection, SSB',
+	Cell_Selection_CRS: 'Cell selection, CRS',
+	Shadowing_Gain: 'Shadowing',
+	Path_Loss: 'Path loss',
+	Beam_Selection: 'Beam selection',
+	SINR_SSB: 'SINR, SSB',
+	SINR_CRS: 'SINR, CRS',
+	Performance: 'Output collection',
+	Noise: 'Noise',
+};
+const nameOf = (cls: string) => NAMES[cls] ?? cls.replaceAll('_', ' ');
+
+type Mod = (typeof perf.modules)[number];
+const view = (scenario: 'ml' | 'uma', max: number): BarView => {
+	const std = `${scenario}_std_ms` as const, mfl = `${scenario}_mfl_ms` as const;
+	const ranked = [...perf.modules].sort((a: Mod, b: Mod) => (b[std] ?? 0) - (a[std] ?? 0));
+	const top = ranked.slice(0, 12);
+	const all = perf.modules.reduce((s: number, m: Mod) => s + (m[std] ?? 0), 0);
+	const top5 = top.slice(0, 5).reduce((s, m) => s + (m[std] ?? 0), 0);
+	const categories: Category[] = top.map((m) => ({ key: m.class, label: nameOf(m.class) }));
+	const take =
+		scenario === 'ml'
+			? `The five costliest modules take <b>${fmt((top5 / all) * 100)}%</b> of the module time; the CSI-RS precoded channel alone takes <b>${fmt((top[0][std] ?? 0) / 1000, 2)} s</b>.`
+			: `The cost is spread out: the costliest module takes <b>${fmt(((top[0][std] ?? 0) / all) * 100)}%</b> of the module time.`;
+	return { key: scenario === 'ml' ? 'multilayer' : 'uma', max, categories, values: top.map((m) => [m[std], m[mfl]]), take };
+};
+const views = [view('ml', 3000), view('uma', 20)];
+
+const spec: BarSpec = {
+	kind: 'bar',
+	orientation: 'horizontal',
+	width: 720,
+	height: 520,
+	margin: { l: 226, r: 24, t: 10, b: 46 },
+	categories: views[0].categories!,
+	series: [
+		{ key: 'std', label: 'GiuliaStd', cls: 's1' },
+		{ key: 'mfl', label: 'GiuliaMfl', cls: 's2' },
+	],
+	views,
+	valueTitle: 'Time per episode (ms)',
+	unit: 'ms',
+	digits: 1,
+	labels: 'none',
+	label: 'Horizontal grouped bars of the twelve costliest modules per episode, GiuliaStd against GiuliaMfl.',
+	ticks: 6,
+};
+const rows = perf.modules.map((m: Mod) => [
+	m.class,
+	m.block,
+	m.uma_std_ms ?? '—',
+	m.uma_mfl_ms ?? '—',
+	m.ml_std_ms ?? '—',
+	m.ml_mfl_ms ?? '—',
+]);
+---
+
+<ChartFrame
+	spec={spec}
+	title="Where the time of an episode goes"
+	sub="The twelve costliest modules, ranked by their GiuliaStd time."
+	controls={[{ name: 'scenario', label: 'Scenario', initial: 'multilayer', options: [{ value: 'multilayer', label: '4G/5G multilayer' }, { value: 'uma', label: 'ITU-R M.2135 UMa' }] }]}
+	legend={[
+		{ cls: 's1', label: 'GiuliaStd' },
+		{ cls: 's2', label: 'GiuliaMfl' },
+	]}
+	table={{ head: ['Class', 'Block', 'UMa, Std (ms)', 'UMa, Mfl (ms)', 'Multilayer, Std (ms)', 'Multilayer, Mfl (ms)'], rows }}
+	wide
+	take
+>
+	Every module working on tensors at antenna-element, PRB and beam level is expensive, while link-level models such as
+	path loss or shadowing stay cheap although they run for every UE–cell pair. GiuliaMfl trims the per-PRB measurements
+	that follow cell association by 20 to 28%, but the CSI-RS precoded channel itself gets 16% slower under it, which is
+	why the episode as a whole saves only 7%. The data table lists all 43 modules.
+</ChartFrame>

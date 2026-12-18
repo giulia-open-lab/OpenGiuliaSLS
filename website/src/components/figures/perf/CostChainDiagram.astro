@@ -1,0 +1,69 @@
+---
+/* Where a multilayer episode goes: the twelve slowest modules of GiuliaStd, grouped into the four stages of the
+   per-step chain in the order the preset registers them, with the benchmark's time per episode. */
+import Diagram from '../../diagram/Diagram.astro';
+import DNode from '../../diagram/DNode.astro';
+import DEdge from '../../diagram/DEdge.astro';
+import { edge, type Box } from '../../../lib/diagram';
+import perf from '../../../data/performance.json';
+
+const ms = new Map(perf.top_modules_multilayer.map((m) => [m.module, m.GiuliaStd_ms]));
+const total = perf.modules_total_ms.ml_std_ms;
+const STAGES = [
+	{ id: 'geo', title: 'Geometry', modules: [['Distance Angles UE ant. to cell ant.', 'Distances, angles'], ['Array Steering Vector', 'Steering vectors']] },
+	{ id: 'prec', title: 'Precoded channels', modules: [['Precoded Channel Gain SSB no FF', 'SSB, long-term'], ['Precoded Channel Gain SSB', 'SSB'], ['Precoded Channel Gain CSI RS', 'CSI-RS']] },
+	{ id: 'pow', title: 'Received power', modules: [['RSS SSB', 'RSS, SSB'], ['RSS CSI RS', 'RSS, CSI-RS'], ['RSRP SSB no FF', 'RSRP, SSB long-term'], ['RSRP SSB', 'RSRP, SSB'], ['RSRP CSI RS', 'RSRP, CSI-RS']] },
+	{ id: 'sched', title: 'Scheduling and SINR', modules: [['MAC (run)', 'MAC scheduler'], ['SINR CSI RS', 'SINR, CSI-RS']] },
+].map((s) => {
+	const rows = s.modules.map(([key, label]) => ({ label, ms: ms.get(key)! }));
+	const sum = rows.reduce((a, r) => a + r.ms, 0);
+	return { ...s, rows, sum, share: (sum / total) * 100 };
+});
+const shown = STAGES.reduce((a, s) => a + s.sum, 0);
+const fmtMs = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(2)} s` : `${Math.round(v)} ms`);
+
+const W = 880, H = 372;
+const BW = 190, GAP = (W - 40 - 4 * BW) / 3;
+const box = (i: number): Box => ({ x: 20 + i * (BW + GAP), y: 40, w: BW, h: 64 });
+const boxes = STAGES.map((_, i) => box(i));
+const edges = boxes.slice(1).map((b, i) => edge(boxes[i], b));
+const barX = 20, barW = W - 40, barY = H - 44;
+let acc = 0;
+const segs = STAGES.map((s) => {
+	const x = barX + (acc / total) * barW;
+	acc += s.sum;
+	return { id: s.id, x, w: (s.sum / total) * barW, tone: s.id === 'prec' ? 'hot' : s.id === 'pow' ? 'seg-b' : 'seg-a' };
+});
+---
+
+<Diagram
+	title="Where a multilayer episode goes"
+	sub="The twelve slowest modules of GiuliaStd in the 4G/5G multilayer benchmark, in the order they run."
+	width={W}
+	height={H}
+	label={`Four stages run in order each step: geometry ${fmtMs(STAGES[0].sum)}, precoded channels ${fmtMs(STAGES[1].sum)}, received power ${fmtMs(STAGES[2].sum)}, scheduling and SINR ${fmtMs(STAGES[3].sum)}, out of ${fmtMs(total)} per episode. The CSI-RS precoded channel alone takes ${fmtMs(ms.get('Precoded Channel Gain CSI RS')!)}.`}
+	describe={STAGES.map((s) => `${s.title}, ${fmtMs(s.sum)} (${s.share.toFixed(1)}% of the episode): ${s.rows.map((r) => `${r.label} ${fmtMs(r.ms)}`).join(', ')}.`)}
+	wide
+>
+	{edges.map((e, i) => <DEdge edge={`${STAGES[i].id}>${STAGES[i + 1].id}`} d={e.d} arrow={e.arrow} />)}
+	{STAGES.map((s, i) => (
+		<DNode id={s.id} {...boxes[i]} title={s.title} sub={`${fmtMs(s.sum)}, ${s.share.toFixed(1)}%`} tone={s.id === 'prec' ? '2' : undefined} />
+	))}
+	{STAGES.map((s, i) =>
+		s.rows.map((r, k) => (
+			<g class="g-cost-row">
+				<text class="lbl" x={boxes[i].x + 4} y={136 + k * 26}>{r.label}</text>
+				<text class="t-mono" x={boxes[i].x + BW - 4} y={136 + k * 26} text-anchor="end">{fmtMs(r.ms)}</text>
+			</g>
+		)),
+	)}
+	<text class="group-label" x={barX} y={barY - 12}>Share of the {fmtMs(total)} episode</text>
+	<rect class="g-cost-track" x={barX} y={barY} width={barW} height="16" rx="4" />
+	{segs.map((g) => <rect class:list={['g-cost-seg', g.tone]} x={g.x + 1} y={barY} width={Math.max(0, g.w - 2)} height="16" rx="3" />)}
+	<text class="lbl" x={barX + barW} y={barY + 34} text-anchor="end">The other modules: {fmtMs(total - shown)}</text>
+
+	<Fragment slot="caption">
+		Nearly half of the episode, {STAGES[1].share.toFixed(1)}%, goes to the precoded channels, and the CSI-RS one alone,
+		evaluated per PRB for every UE and beam, takes a third. In the UMa benchmark the same module takes 15.4 ms.
+	</Fragment>
+</Diagram>

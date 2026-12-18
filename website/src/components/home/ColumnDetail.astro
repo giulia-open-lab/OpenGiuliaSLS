@@ -1,0 +1,41 @@
+---
+/* One declared name, followed from the module that computes it to the column of the file: the source small above,
+   the detail enlarged under it, with the first value and its unit on both sides. Values are the recorded run's. */
+import { href } from '../../site.mjs';
+// The first three rows of the recorded run's ue_kpi.parquet, at full precision (home-run.json keeps two decimals)
+const first = [16.795727, 5.287922, 5.918852];
+---
+
+<section class="piece-4 g-column" aria-labelledby="g-column-h">
+	<h2 class="heading" id="g-column-h">One name, from the code to the column</h2>
+	<figure class="other g-column-source">
+		<p class="g-sample-name">giulia/kpis/calculate_rate.py</p>
+		<pre><code><span class="k">class</span> Rate_based_on_eff_CSI_RS_SINR(Rate):
+    <span class="k">def</span> expose_variables(self) -&gt; List[str]:
+        <span class="c">"""List of attributes name to be saved."""</span>
+        <span class="k">return</span> [
+            <span class="c"># ---- Throughput ----</span>
+            <span class="v g-hit">"ue_throughput_Mbps"</span>,
+            <span class="v">"ue_flag_satisfied"</span>,
+            <span class="v">"cell_throughput_Mbps"</span>
+        ]</code></pre>
+	</figure>
+	<figure class="work g-column-detail">
+		<p class="g-column-name" aria-label="Column name: the class, a dot, the variable">
+			<span class="g-column-part"><code>Rate_based_on_eff_CSI_RS_SINR</code><em>the class</em></span><span class="g-column-dot">.</span><span class="g-column-part is-hit"><code>ue_throughput_Mbps</code><em>the variable</em></span>
+		</p>
+		<table class="g-column-rows">
+			<caption>outputs/gof/ITU_R_M2135_UMa_uniform_ue_kpi.parquet</caption>
+			<thead>
+				<tr><th scope="col">ue_id</th><th scope="col">In memory, Mbps</th><th scope="col">In the file, Mbps</th></tr>
+			</thead>
+			<tbody>
+				{first.map((v, i) => (
+					<tr><td>{i}</td><td><code>ue_throughput_Mbps[{i}]</code> {v.toFixed(6)}</td><td>{v.toFixed(6)}</td></tr>
+				))}
+			</tbody>
+		</table>
+	</figure>
+	<p class="context">One declared name becomes one column of the UE dataset, named after the class that computed it, so every
+		number in a file says where it came from. <a href={href('/reference/output/')}>Output and SaveAble</a></p>
+</section>

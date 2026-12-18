@@ -1,0 +1,64 @@
+---
+/* Time to read results back, on a log axis: Parquet against NPZ, and against CSV. */
+import ChartFrame from '../ChartFrame.astro';
+import data from '../../../data/output-formats.json';
+import type { DotSpec, DotRow } from '../../../lib/charts/types';
+import { fmt } from '../../../lib/svg';
+
+const npz = data.npz_vs_parquet.reads_s;
+const csv = data.parquet_vs_csv.filter((r) => r.unit === 's');
+const npzRows: DotRow[] = npz.map((r) => ({
+	key: r.op,
+	label: r.op,
+	values: [r.parquet, r.npz, null],
+	note: r.npz / r.parquet >= 1 ? `Parquet ${fmt(r.npz / r.parquet, 2)}× faster` : `NPZ ${fmt(r.parquet / r.npz, 1)}× faster`,
+}));
+const csvRows: DotRow[] = csv.map((r) => ({
+	key: r.op,
+	label: r.op,
+	values: [r.parquet, null, r.csv],
+	note: r.csv == null ? 'CSV must parse the file' : `Parquet ${fmt((r.csv as number) / (r.parquet as number), 0)}× faster`,
+}));
+const spec: DotSpec = {
+	kind: 'dot',
+	width: 720,
+	height: 300,
+	margin: { l: 250, r: 170, t: 12, b: 44 },
+	scale: 'log',
+	series: [
+		{ key: 'parquet', label: 'Parquet', cls: 's1' },
+		{ key: 'npz', label: 'NPZ', cls: 'base' },
+		{ key: 'csv', label: 'CSV', cls: 'base-2' },
+	],
+	views: [
+		{ key: 'npz', min: 0.001, max: 1, rows: npzRows, take: 'For one quantity the uncompressed NPZ archive is faster; for <b>everything at once</b>, Parquet wins.' },
+		{ key: 'csv', min: 0.001, max: 100, rows: csvRows, take: 'Reading one column takes <b>19 ms</b> from Parquet and <b>5.3 s</b> from CSV: Parquet reads only what it is asked for.' },
+	],
+	valueTitle: 'Time (s), log scale',
+	unit: 's',
+	digits: 3,
+	label: 'Dot plot on a log axis of read and write times, Parquet against NPZ and against CSV.',
+};
+const csvTable = data.parquet_vs_csv.map((r) => [r.op, r.parquet == null ? '—' : `${r.parquet}${r.unit ? ' ' + r.unit : ''}`, r.csv == null ? 'needs parsing' : `${r.csv}${r.unit ? ' ' + r.unit : ''}`, r.csv_gzip == null ? '—' : `${r.csv_gzip}${r.unit ? ' ' + r.unit : ''}`]);
+---
+
+<ChartFrame
+	spec={spec}
+	title="Reading the results back"
+	sub="The same operations on each format; every grid line is ten times the previous."
+	controls={[{ name: 'against', label: 'Compare with', initial: 'npz', options: [{ value: 'npz', label: 'Against NPZ' }, { value: 'csv', label: 'Against CSV' }] }]}
+	legend={[
+		{ cls: 's1', label: 'Parquet' },
+		{ cls: 'base', label: 'NPZ' },
+		{ cls: 'base-2', label: 'CSV' },
+	]}
+	table={{ head: ['Operation', 'Parquet', 'CSV', 'CSV, gzip'], rows: csvTable }}
+	wide
+	take
+>
+	Against NPZ, Parquet pays for decoding on small reads and catches up as reads grow: about 0.15 s each for one
+	realization of a two-dimensional quantity, and Parquet ahead on the whole output. Against CSV the gains are large
+	everywhere: the same table is 542 MB instead of 2,926 MB (827 MB gzipped), writes in 2.7 s instead of 89.3 s, and its
+	column names and types are listed in 5 ms without reading the data. CSV also returned 7 columns with another type than
+	the one written; Parquet returned none.
+</ChartFrame>

@@ -1,0 +1,81 @@
+---
+/* Giulia's two phases: what is built once (Init), and what runs at every step (Processing). */
+import Diagram from '../../diagram/Diagram.astro';
+import DNode from '../../diagram/DNode.astro';
+import DEdge from '../../diagram/DEdge.astro';
+import { edge, rounded, arrowhead, type Box } from '../../../lib/diagram';
+
+const W = 880, H = 452;
+const row = (y: number, h: number) => (i: number): Box => ({ x: 40 + i * 206, y, w: 182, h });
+const init = row(70, 84), proc = row(292, 96);
+const N = {
+	config: init(0), preset: init(1), deploy: init(2), engine: init(3),
+	radio: proc(0), channel: proc(1), rrm: proc(2), output: proc(3),
+};
+const e = {
+	cp: edge(N.config, N.preset), pd: edge(N.preset, N.deploy), de: edge(N.deploy, N.engine),
+	rc: edge(N.radio, N.channel), cr: edge(N.channel, N.rrm), ro: edge(N.rrm, N.output),
+};
+// Scheduled execution: from the engine down and across to the first processing block
+const schedPts: [number, number][] = [[N.engine.x + N.engine.w / 2, N.engine.y + N.engine.h], [N.engine.x + N.engine.w / 2, 226], [N.radio.x + N.radio.w / 2, 226], [N.radio.x + N.radio.w / 2, N.radio.y]];
+const sched = { d: rounded(schedPts, 14), arrow: arrowhead(schedPts) };
+// The step loop: after the outputs are collected, the next step starts again from the geometry
+const loopPts: [number, number][] = [[N.output.x + N.output.w / 2, N.output.y + N.output.h], [N.output.x + N.output.w / 2, 418], [N.radio.x + N.radio.w / 2, 418], [N.radio.x + N.radio.w / 2, N.radio.y + N.radio.h]];
+const loop = { d: rounded(loopPts, 14), arrow: arrowhead(loopPts) };
+
+const story = [
+	{ step: 1, dur: 2600, cap: 'A YAML file selects the experiment: preset, scenario, UEs and outputs.', ev: [[0, 'active', ['config']]] },
+	{ step: 2, dur: 2600, cap: 'The preset wires the modules: the whole network at once, or one layer at a time.', ev: [[0, 'active', ['preset']], [100, 'move', 'config>preset']] },
+	{ step: 2, dur: 3000, cap: 'Init builds what stays fixed for the run: sites, cells, antennas, pairing.', ev: [[0, 'active', ['deploy']], [100, 'move', 'preset>deploy']] },
+	{ step: 3, dur: 3000, cap: 'Each dynamic module is registered as an event with its own cadence.', ev: [[0, 'active', ['engine']], [100, 'move', 'deploy>engine'], [1300, 'move', 'engine>radio']] },
+	{ step: 4, dur: 4200, cap: 'Every step runs the chain: geometry, channel, radio resource management.', ev: [[0, 'active', ['radio']], [700, 'move', 'radio>channel'], [1300, 'active', ['channel']], [2100, 'move', 'channel>rrm'], [2700, 'active', ['rrm']]] },
+	{ step: 5, dur: 3400, cap: 'SaveAble collects the exposed KPIs; the next step starts from the geometry again.', ev: [[0, 'move', 'rrm>output'], [600, 'active', ['output']], [1700, 'move', 'output>radio']] },
+];
+---
+
+<Diagram
+	title="One run of Giulia"
+	sub="Hover a block to see what it feeds and what feeds it."
+	width={W}
+	height={H}
+	label="Block diagram. Init: configuration, preset, playground and deployment, event-engine set-up. Processing, at every step: radio and geometry, channel modelling, radio resource management and performance, then the selected KPIs and outputs."
+	story={story}
+	steps={[
+		{ step: 1, label: 'Input' },
+		{ step: 2, label: 'Init' },
+		{ step: 3, label: 'Events' },
+		{ step: 4, label: 'Processing' },
+		{ step: 5, label: 'Output' },
+	]}
+	wide
+>
+	<rect class="group-box" x="24" y="40" width={W - 48} height="138" rx="16" />
+	<text class="group-label" x="40" y="60">Giulia Init · once per run</text>
+	<rect class="group-box" x="24" y="262" width={W - 48} height="142" rx="16" />
+	<text class="group-label" x="40" y="282">Giulia Processing · every step of every episode</text>
+
+	<DEdge edge="config>preset" d={e.cp.d} arrow={e.cp.arrow} />
+	<DEdge edge="preset>deploy" d={e.pd.d} arrow={e.pd.arrow} />
+	<DEdge edge="deploy>engine" d={e.de.d} arrow={e.de.arrow} />
+	<DEdge edge="engine>radio" d={sched.d} arrow={sched.arrow} dashed />
+	<text class="edge-label" x={W / 2} y="218" text-anchor="middle">scheduled execution: each module at its own cadence</text>
+	<DEdge edge="radio>channel" d={e.rc.d} arrow={e.rc.arrow} />
+	<DEdge edge="channel>rrm" d={e.cr.d} arrow={e.cr.arrow} />
+	<DEdge edge="rrm>output" d={e.ro.d} arrow={e.ro.arrow} />
+	<DEdge edge="output>radio" d={loop.d} arrow={loop.arrow} dashed />
+	<text class="edge-label" x={W / 2} y="436" text-anchor="middle">next step</text>
+
+	<DNode id="config" {...N.config} title="Configuration" sub="config.yml" mono tone="soft" />
+	<DNode id="preset" {...N.preset} title="Preset" sub="GiuliaStd · GiuliaMfl" mono tone="1" />
+	<DNode id="deploy" {...N.deploy} title="Deployment" sub="sites, cells, pairing" tone="1" />
+	<DNode id="engine" {...N.engine} title="Event engine" sub="events, cadences" tone="1" />
+	<DNode id="radio" {...N.radio} title="Geometry" sub="carriers, angles" tone="1" />
+	<DNode id="channel" {...N.channel} title="Channel" sub="path loss, fading" tone="1" />
+	<DNode id="rrm" {...N.rrm} title="RRM and KPIs" sub="SINR, rate, power" tone="1" />
+	<DNode id="output" {...N.output} title="Outputs" sub="SaveAble, monitor" tone="2" />
+
+	<Fragment slot="caption">
+		Init runs once and keeps the static network; processing runs at every step on top of it. The engine decides when
+		each module runs, so functions can live on different timescales while sharing one network state.
+	</Fragment>
+</Diagram>

@@ -1,0 +1,51 @@
+---
+/* Disk size of the same simulation results in the legacy NPZ archive and in Parquet. */
+import ChartFrame from '../ChartFrame.astro';
+import data from '../../../data/output-formats.json';
+import type { BarSpec } from '../../../lib/charts/types';
+import { fmt } from '../../../lib/svg';
+
+const c = data.npz_vs_parquet.campaigns;
+const ratio = (x: (typeof c)[number]) => x.npz_MiB / x.parquet_MiB;
+const spec: BarSpec = {
+	kind: 'bar',
+	orientation: 'vertical',
+	width: 560,
+	height: 320,
+	margin: { l: 60, r: 16, t: 36, b: 58 },
+	categories: c.map((x) => ({ key: x.label, label: `${x.label} campaign\n${fmt(x.ue_rows)} UE rows` })),
+	series: [
+		{ key: 'npz', label: 'NPZ', cls: 'base' },
+		{ key: 'parquet', label: 'Parquet', cls: 's1' },
+	],
+	views: [
+		{
+			key: 'all',
+			max: 1100,
+			values: c.map((x) => [x.npz_MiB, x.parquet_MiB]),
+			tipFoot: c.map((x) => `NPZ is ${fmt(ratio(x), 2)}× larger`),
+			take: `Parquet is <b>${fmt(ratio(c[0]), 2)}×</b> to <b>${fmt(ratio(c[2]), 2)}×</b> smaller, and the gap widens as the campaign grows.`,
+		},
+	],
+	valueTitle: 'Size on disk (MiB)',
+	unit: 'MiB',
+	digits: 1,
+	labels: 'all',
+	label: 'Grouped bars of disk size for three campaigns, NPZ against Parquet.',
+};
+---
+
+<ChartFrame
+	spec={spec}
+	title="Same results, smaller files"
+	sub={`Episodes × steps per campaign. The NPZ archive holds ${data.npz_vs_parquet.npz_kpis} core KPIs; Parquet holds ${data.npz_vs_parquet.parquet_columns} columns in ${data.npz_vs_parquet.parquet_structures} datasets.`}
+	legend={[
+		{ cls: 'base', label: 'NPZ (legacy)' },
+		{ cls: 's1', label: 'Parquet' },
+	]}
+	table={{ head: ['Campaign', 'UE rows', 'NPZ (MiB)', 'Parquet (MiB)', 'NPZ / Parquet'], rows: c.map((x) => [x.label, fmt(x.ue_rows), x.npz_MiB, x.parquet_MiB, `${fmt(ratio(x), 2)}×`]) }}
+	take
+>
+	NPZ stores its arrays uncompressed, so it grows with the number of values; Parquet encodes and compresses each
+	column, which works better the more samples a column holds. Short runs therefore understate Parquet's advantage.
+</ChartFrame>

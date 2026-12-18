@@ -1,0 +1,69 @@
+---
+/* Time per episode, split into configure() and run_simulation(), for the two presets. */
+import ChartFrame from '../ChartFrame.astro';
+import perf from '../../../data/performance.json';
+import type { BarSpec, BarView } from '../../../lib/charts/types';
+import { fmt } from '../../../lib/svg';
+
+const presets = [
+	{ key: 'GiuliaStd', label: 'GiuliaStd', cls: 's1' as const },
+	{ key: 'GiuliaMfl', label: 'GiuliaMfl', cls: 's2' as const },
+];
+const total = (e: { configure_s: number; simulation_s: number }) => e.configure_s + e.simulation_s;
+const ml = perf.scenarios.multilayer.episode, uma = perf.scenarios.uma.episode;
+const saving = 1 - total(ml.GiuliaMfl) / total(ml.GiuliaStd);
+const configureShare = uma.GiuliaStd.configure_s / total(uma.GiuliaStd);
+
+const view = (key: 'multilayer' | 'uma', max: number, take: string): BarView => {
+	const ep = perf.scenarios[key].episode;
+	return { key, max, take, values: presets.map((p) => [ep[p.key as keyof typeof ep].configure_s, ep[p.key as keyof typeof ep].simulation_s]) };
+};
+
+const spec: BarSpec = {
+	kind: 'bar',
+	orientation: 'vertical',
+	width: 560,
+	height: 330,
+	margin: { l: 56, r: 16, t: 36, b: 44 },
+	categories: presets,
+	series: [
+		{ key: 'configure', label: 'configure()', cls: 'base-2' },
+		{ key: 'run', label: 'run_simulation()', cls: 's1', byCategory: true },
+	],
+	stacked: true,
+	views: [
+		view('multilayer', 9, `<b>${fmt(total(ml.GiuliaStd), 2)} s</b> with GiuliaStd, <b>${fmt(total(ml.GiuliaMfl), 2)} s</b> with GiuliaMfl: the layer-by-layer preset saves ${fmt(saving * 100)}%.`),
+		view('uma', 0.4, `<b>${fmt(total(uma.GiuliaStd), 2)} s</b> per episode, ${fmt(configureShare * 100)}% of it in configure(); with one frequency layer the two presets tie.`),
+	],
+	valueTitle: 'Time per episode (s)',
+	unit: 's',
+	digits: 2,
+	labels: 'totals',
+	label: 'Stacked bars of the time per episode, configure() and run_simulation(), for GiuliaStd and GiuliaMfl.',
+};
+
+const rows = (['multilayer', 'uma'] as const).flatMap((k) =>
+	presets.map((p) => {
+		const e = perf.scenarios[k].episode[p.key as 'GiuliaStd'];
+		return [`${perf.scenarios[k].label}, ${p.label}`, fmt(e.configure_s, 3), fmt(e.simulation_s, 3), fmt(total(e), 3)];
+	}),
+);
+---
+
+<ChartFrame
+	spec={spec}
+	title="Time per simulation episode"
+	sub="Mean over ten episodes on one RTX A6000 GPU; the 2.7 to 2.9 s of initialization are paid once per run."
+	controls={[{ name: 'scenario', label: 'Scenario', initial: 'multilayer', options: [{ value: 'multilayer', label: '4G/5G multilayer' }, { value: 'uma', label: 'ITU-R M.2135 UMa' }] }]}
+	legend={[
+		{ cls: 'base-2', label: 'configure()' },
+		{ cls: 's1', label: 'run_simulation(), GiuliaStd' },
+		{ cls: 's2', label: 'run_simulation(), GiuliaMfl' },
+	]}
+	table={{ head: ['Scenario and preset', 'configure() (s)', 'run_simulation() (s)', 'Episode (s)'], rows }}
+	take
+>
+	Each scenario keeps its own fixed axis, so switching compares like with like. The multilayer network has twice the
+	cells of the UMa one (114 against 57) and the same 570 UEs, yet costs about 23 times more: the difference is the
+	explicit precoding over 8- and 32-element arrays, not the size of the deployment.
+</ChartFrame>

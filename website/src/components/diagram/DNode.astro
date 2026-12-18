@@ -1,0 +1,36 @@
+---
+/* One box of a block diagram: a title, an optional second line, an optional load meter. */
+interface Props {
+	id: string;
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+	title: string;
+	sub?: string;
+	mono?: boolean; // the second line is code
+	tone?: '1' | '2' | 'ink' | 'soft';
+	meter?: boolean;
+	hot?: number; // meter turns red above this load
+	align?: 'middle' | 'start';
+}
+const { id, x, y, w, h, title, sub, mono = false, tone, meter = false, hot, align = 'middle' } = Astro.props;
+const tx = align === 'middle' ? x + w / 2 : x + 12;
+const lines = sub ? 2 : 1;
+const ty = y + h / 2 + (lines === 2 ? -4 : 5.5) - (meter ? 5 : 0);
+---
+
+<g class:list={['node', tone && `tone-${tone}`]} data-node={id} data-hot={hot} tabindex="0" aria-label={sub ? `${title}: ${sub}` : title}>
+	<rect x={x} y={y} width={w} height={h} rx="10" />
+	<text x={tx} y={ty} text-anchor={align} class="t-strong">{title}</text>
+	{sub && <text x={tx} y={ty + 19} text-anchor={align} class={mono ? 't-mono' : 'lbl'} style={mono ? undefined : 'font-size:13.5px;fill:var(--g-ink-2)'}>{sub}</text>}
+	{
+		meter && (
+			<>
+				<rect class="meter-track" x={x + 12} y={y + h - 13} width={w - 24} height="5" rx="2.5" />
+				<rect class="meter-fill" x={x + 12} y={y + h - 13} width={w - 24} height="5" rx="2.5" />
+			</>
+		)
+	}
+	<text class="node-note t-mono" x={x + w / 2} y={y + h + 15} text-anchor="middle" />
+</g>

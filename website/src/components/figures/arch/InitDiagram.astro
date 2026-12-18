@@ -1,0 +1,90 @@
+---
+/* The Giulia constructor, in dependency order: the network description built from the
+   configuration, then the reference data loaded from precomputed datasets. */
+import Diagram from '../../diagram/Diagram.astro';
+import DNode from '../../diagram/DNode.astro';
+import DEdge from '../../diagram/DEdge.astro';
+import { edge, rounded, arrowhead, type Box } from '../../../lib/diagram';
+
+const W = 880, H = 470;
+const col = (i: number) => 40 + i * 206;
+const b = (i: number, y: number, h = 62): Box => ({ x: col(i), y, w: 182, h });
+const N = {
+	config: b(0, 52), sites: b(1, 52), ue: b(2, 52), hot: b(3, 52),
+	net: b(1, 168, 66), pair: b(2, 168, 66),
+	arr: b(0, 286), beams: b(1, 286), power: b(2, 286), res: b(3, 286),
+	mcs: b(0, 388, 54), bler: b(1, 388, 54), mi: b(2, 388, 54), shadow: b(3, 388, 54),
+};
+const e = {
+	cs: edge(N.config, N.sites), su: edge(N.sites, N.ue), uh: edge(N.ue, N.hot),
+	np: edge(N.net, N.pair),
+	na: edge(N.net, N.arr, 'b', 't', { shiftA: -40 }), nb: edge(N.net, N.beams, 'b', 't'),
+	nw: edge(N.net, N.power, 'b', 't', { shiftA: 40 }), nr: edge(N.net, N.res, 'b', 't', { shiftA: 70 }),
+};
+// The hotspots feed the network deployment: down from the last box and back to the second column
+const hn: [number, number][] = [[N.hot.x + N.hot.w / 2, N.hot.y + N.hot.h], [N.hot.x + N.hot.w / 2, 142], [N.net.x + N.net.w / 2, 142], [N.net.x + N.net.w / 2, N.net.y]];
+const hotNet = { d: rounded(hn, 12), arrow: arrowhead(hn) };
+
+const story = [
+	{ step: 1, dur: 2600, cap: 'One configuration object, shared by every module: a single place to read settings from.', ev: [[0, 'active', ['config']]] },
+	{ step: 2, dur: 3400, cap: 'The playground: the reference site grid, the region for UEs, the hotspots.', ev: [[0, 'move', 'config>sites'], [500, 'active', ['sites']], [900, 'move', 'sites>ue'], [1400, 'active', ['ue']], [1800, 'move', 'ue>hot'], [2300, 'active', ['hot']]] },
+	{ step: 3, dur: 3000, cap: 'The network: one row per cell, 96 engineered parameters, in the df_ep table.', ev: [[0, 'move', 'hot>net'], [700, 'active', ['net']], [900, 'check', 'net', '57 cells × 96 fields']] },
+	{ step: 4, dur: 3200, cap: 'Pairing runs once, then is reused while the network and its settings stay the same.', ev: [[0, 'move', 'net>pair'], [600, 'active', ['pair']], [900, 'check', 'pair', 'cached by a SHA-256 fingerprint']] },
+	{ step: 5, dur: 3400, cap: 'Arrays, codebooks, power model and resource grid all read the network table.', ev: [[0, 'move', 'net>arr'], [0, 'move', 'net>beams'], [0, 'move', 'net>power'], [0, 'move', 'net>res'], [700, 'active', ['arr', 'beams', 'power', 'res']]] },
+	{ step: 6, dur: 3200, cap: 'Reference data is loaded, not simulated: what makes system-level evaluation affordable.', ev: [[0, 'active', ['mcs', 'bler', 'mi', 'shadow']]] },
+];
+---
+
+<Diagram
+	title="What the constructor builds, in order"
+	sub="Each block runs process() as soon as it exists, so the next one can use its output."
+	width={W}
+	height={H}
+	label="Construction order: configuration, sites, UE playground, hotspots, then the network deployment and the cell pairing; antenna arrays, beam codebooks, power model and resources derive from the network; MCS tables, BLER lookup tables, mutual-information tables and shadowing maps are loaded as reference data."
+	story={story}
+	steps={[
+		{ step: 1, label: 'Config' },
+		{ step: 2, label: 'Playground' },
+		{ step: 3, label: 'Network' },
+		{ step: 4, label: 'Pairing' },
+		{ step: 5, label: 'Derived' },
+		{ step: 6, label: 'Reference data' },
+	]}
+	wide
+>
+	<text class="group-label" x="40" y="36">The network description, built from the configuration</text>
+	<rect class="group-box" x="24" y="370" width={W - 48} height="88" rx="14" />
+	<text class="group-label" x="40" y="364">Reference data, loaded from precomputed datasets</text>
+
+	<DEdge edge="config>sites" d={e.cs.d} arrow={e.cs.arrow} />
+	<DEdge edge="sites>ue" d={e.su.d} arrow={e.su.arrow} />
+	<DEdge edge="ue>hot" d={e.uh.d} arrow={e.uh.arrow} />
+	<DEdge edge="hot>net" d={hotNet.d} arrow={hotNet.arrow} />
+	<DEdge edge="net>pair" d={e.np.d} arrow={e.np.arrow} />
+	<DEdge edge="net>arr" d={e.na.d} arrow={e.na.arrow} />
+	<DEdge edge="net>beams" d={e.nb.d} arrow={e.nb.arrow} />
+	<DEdge edge="net>power" d={e.nw.d} arrow={e.nw.arrow} />
+	<DEdge edge="net>res" d={e.nr.d} arrow={e.nr.arrow} />
+
+	<DNode id="config" {...N.config} title="Configuration" sub="Simulation_Config" mono tone="soft" />
+	<DNode id="sites" {...N.sites} title="Sites" sub="reference grid" />
+	<DNode id="ue" {...N.ue} title="UE playground" sub="where UEs may be" />
+	<DNode id="hot" {...N.hot} title="Hotspots" sub="dense areas" />
+	<DNode id="net" {...N.net} title="Network deployment" sub="df_ep table" mono tone="1" />
+	<DNode id="pair" {...N.pair} title="Cell pairing" sub="coverage ↔ capacity" tone="1" />
+	<DNode id="arr" {...N.arr} title="Antenna arrays" sub="per cell" />
+	<DNode id="beams" {...N.beams} title="SSB, CSI-RS beams" sub="codebooks" />
+	<DNode id="power" {...N.power} title="Power model" sub="per radio unit" />
+	<DNode id="res" {...N.res} title="Radio resources" sub="numerology, PRBs" />
+	<DNode id="mcs" {...N.mcs} title="MCS tables" tone="soft" />
+	<DNode id="bler" {...N.bler} title="BLER vs SINR" tone="soft" />
+	<DNode id="mi" {...N.mi} title="Mutual information" tone="soft" />
+	<DNode id="shadow" {...N.shadow} title="Shadowing maps" tone="soft" />
+
+	<Fragment slot="caption">
+		The network description is static by assumption: sites and arrays do not move during a run. The reference data is
+		static by construction: it describes the physical layer, not the scenario, and loading it once is what spares a
+		system-level simulator from simulating the link level. The mutual-information tables are built only for the MIESM
+		SINR mapping.
+	</Fragment>
+</Diagram>

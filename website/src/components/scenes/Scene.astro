@@ -1,0 +1,62 @@
+---
+/* The frame of a 3D scene: title, options, reset button, the canvas box with its 2D fallback,
+   and the caption. Three.js and the scene module load only when the figure nears the viewport. */
+interface Option {
+	name: string;
+	label: string;
+	options: { value: string; label: string }[];
+	initial?: string;
+}
+interface Props {
+	kind: 'array' | 'network';
+	title: string;
+	sub?: string;
+	label: string;
+	options?: Option[];
+	hint?: string;
+	wide?: boolean;
+	bleed?: boolean; // edge to edge, for the home page
+}
+const { kind, title, sub, label, options = [], hint = 'Drag to rotate · scroll or pinch to zoom', wide = false, bleed = false } = Astro.props;
+---
+
+<figure class:list={['g-fig', 'g-scene', { 'is-wide': wide, 'is-bleed': bleed }]} data-scene={kind} data-label={label}>
+	<div class="g-fig-head">
+		<div>
+			<p class="g-fig-title">{title}</p>
+			{sub && <p class="g-fig-sub">{sub}</p>}
+		</div>
+		<div class="g-controls">
+			{
+				options.map((o) => (
+					<div class="g-seg" role="group" aria-label={o.label}>
+						{o.options.map((v) => (
+							<button type="button" data-option={o.name} data-value={v.value} aria-pressed={o.initial === undefined ? undefined : String(o.initial === v.value)}>
+								{v.label}
+							</button>
+						))}
+					</div>
+				))
+			}
+			<button type="button" class="g-btn g-scene-reset">Reset view</button>
+		</div>
+	</div>
+	<div class="g-scene-canvas">
+		<div class="g-scene-fallback" role="img" aria-label={label}><slot name="fallback" /></div>
+		<div class="g-scene-labels" aria-hidden="true"></div>
+		<p class="g-scene-hint" aria-hidden="true">{hint}</p>
+	</div>
+	<figcaption><slot /></figcaption>
+</figure>
+
+<script>
+	import { lazyScene } from '../../lib/scenes/lazy';
+	const loaders = {
+		array: () => import('../../lib/scenes/array').then((m) => m.build),
+		network: () => import('../../lib/scenes/network').then((m) => m.build),
+	};
+	for (const root of document.querySelectorAll<HTMLElement>('[data-scene]:not([data-mounted])')) {
+		root.dataset.mounted = '';
+		lazyScene(root, loaders[root.dataset.scene as keyof typeof loaders]);
+	}
+</script>

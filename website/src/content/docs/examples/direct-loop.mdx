@@ -1,0 +1,52 @@
+---
+title: Build the simulator yourself
+description: 'Construct a Giulia object and run episodes and steps directly, without a configuration file.'
+sidebar:
+  order: 2
+---
+
+The entry point is a thin layer over three calls: the constructor, `configure()` and `run_simulation()`. Writing them
+yourself gives full control of the timeline: here, two episodes of three one-second steps each.
+
+```python title="direct_loop.py"
+import os
+import sys
+
+sys.path.insert(1, os.getcwd())   # run from the repository root
+
+import numpy as np
+from examples.giulia_EV import get_giulia_class
+
+Giulia = get_giulia_class("GiuliaStd")
+g = Giulia("GiuliaStd", "ITU_R_M2135_UMa")   # every other argument has a default
+
+max_time_us, step_us = 3e6, 1e6               # three steps of one second per episode
+for episode in range(2):
+    g.configure(episode, max_time_us)
+    n_ue = None
+    for step in range(int(max_time_us / step_us)):
+        # run_simulation() returns the UE throughput (Mbps) of every step so far in the episode
+        rate = np.asarray(g.run_simulation(step, step_us))
+        n_ue = n_ue or rate.size
+        now = rate[-n_ue:]                        # this step's values
+        print(f"episode {episode}, step {step}: {n_ue} UEs, mean {now.mean():.2f} Mbps, "
+              f"5th percentile {np.percentile(now, 5):.2f} Mbps")
+```
+
+```shell
+python direct_loop.py
+```
+
+```text
+episode 0, step 0: 570 UEs, mean 7.70 Mbps, 5th percentile 1.75 Mbps
+episode 0, step 1: 570 UEs, mean 7.62 Mbps, 5th percentile 1.73 Mbps
+episode 0, step 2: 570 UEs, mean 7.60 Mbps, 5th percentile 1.75 Mbps
+episode 1, step 0: 570 UEs, mean 7.82 Mbps, 5th percentile 1.72 Mbps
+episode 1, step 1: 570 UEs, mean 7.78 Mbps, 5th percentile 1.71 Mbps
+episode 1, step 2: 570 UEs, mean 7.76 Mbps, 5th percentile 1.72 Mbps
+```
+
+Within an episode the UEs stay where they are and only the fast fading changes; each new episode places them again,
+with the next seed. `run_simulation()` returns the throughput of every step so far in the episode, 570 values after
+the first step, 1,140 after the second, so the script keeps the last 570. No files are written: exporting is the entry
+point's job, through the output object described in [Output and SaveAble](/reference/output/).

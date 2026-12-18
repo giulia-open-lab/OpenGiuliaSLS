@@ -1,0 +1,57 @@
+---
+/* The 19-site, two-layer deployment with the HAPS above it, in 3D; a flat hexagon map as fallback. */
+import Scene from './Scene.astro';
+
+interface Props {
+	title?: string;
+	sub?: string;
+	bleed?: boolean;
+}
+const { title = 'The network under study', sub = '19 sites, 500 m apart, two co-located layers and a HAPS above them.', bleed = false } = Astro.props;
+const sites: [number, number][] = [];
+for (let q = -2; q <= 2; q++) for (let r = -2; r <= 2; r++) if (Math.abs(q + r) <= 2) sites.push([q, r]);
+const R = 30;
+const xy = ([q, r]: [number, number]) => [320 + R * Math.sqrt(3) * (q + r / 2), 160 + R * 1.5 * r];
+const hex = (cx: number, cy: number) =>
+	Array.from({ length: 6 }, (_, i) => {
+		const a = (Math.PI / 180) * (60 * i - 30);
+		return `${(cx + R * Math.cos(a)).toFixed(1)},${(cy + R * Math.sin(a)).toFixed(1)}`;
+	}).join(' ');
+---
+
+<Scene
+	kind="network"
+	title={title}
+	sub={sub}
+	label="Three-dimensional view of a hexagonal deployment of 19 three-sector sites with a 4G and a 5G layer on the same masts, and a high-altitude platform covering the whole area."
+	options={[
+		{
+			name: 'view',
+			label: 'Layers',
+			initial: 'haps',
+			options: [
+				{ value: 'haps', label: 'All layers' },
+				{ value: 'both', label: 'Terrestrial only' },
+				{ value: '4g', label: '4G coverage' },
+				{ value: '5g', label: '5G capacity' },
+			],
+		},
+	]}
+	wide
+	bleed={bleed}
+>
+	<svg slot="fallback" viewBox="0 0 640 330" aria-hidden="true">
+		<circle cx="320" cy="160" r="150" style="fill: var(--g-sky-object); opacity: .08" />
+		{sites.map((s) => {
+			const [cx, cy] = xy(s);
+			return (
+				<>
+					<polygon points={hex(cx, cy)} style="fill: color-mix(in oklab, var(--g-s1) 18%, transparent); stroke: var(--g-hair-2)" />
+					<circle cx={cx} cy={cy} r="3.5" style="fill: var(--g-ink-2)" />
+				</>
+			);
+		})}
+		<text x="320" y="322" text-anchor="middle" style="font-size: 14px; fill: var(--g-ink-2)">19 sites, 3 sectors each, 500 m apart</text>
+	</svg>
+	{Astro.slots.has('caption') ? <slot name="caption" /> : 'The 4G layer at 2 GHz is the coverage layer and the 5G layer at 3.5 GHz the capacity layer, 57 cells each, on the same masts of a two-tier hexagonal layout with 500 m between sites. A single-sector HAPS at 1.8 GHz covers the whole area from 20 km up, which is what lets terrestrial coverage cells switch off as well. Heights are not to scale.'}
+</Scene>

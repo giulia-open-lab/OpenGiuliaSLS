@@ -1,0 +1,144 @@
+---
+title: 'ComBO: community Bayesian optimization'
+description: 'A case study built on Giulia: optimizing the carrier states of 114 terrestrial cells under a HAPS Hypercell by splitting the network into communities.'
+---
+
+import Stats from '../../components/Stats.astro';
+import NetworkScene from '../../components/scenes/NetworkScene.astro';
+import FrameworkDiagram from '../../components/figures/combo/FrameworkDiagram.astro';
+import PipelineDiagram from '../../components/figures/combo/PipelineDiagram.astro';
+import DailyProfileChart from '../../components/figures/combo/DailyProfileChart.astro';
+import ComboChart from '../../components/figures/combo/ComboChart.astro';
+import TradeoffChart from '../../components/figures/combo/TradeoffChart.astro';
+
+ComBO decides which carriers of an entire terrestrial network stay on, to cut power while keeping users served, and
+scales to hundreds of cells by splitting the network into communities of cells that interact. It is built on Giulia:
+the digital twin it searches is a Giulia instance, its network graph comes out of Giulia's pairing module, and every
+candidate is evaluated through the simulator's optimization interface. The work is described in a paper submitted to
+IEEE ICC 2027, listed under [Publications](/publications/).
+
+<Stats
+	items={[
+		{ label: 'Reward against global BO, average of four scenarios', value: '+28.10', unit: '%' },
+		{ label: 'Normalized terrestrial power against global BO', value: '−44.41', unit: '%' },
+		{ label: 'Normalized terrestrial power against no shutdown', value: '−83.57', unit: '%' },
+		{ label: 'Communities found by Leiden', value: '9–10', unit: 'of 6–20 cells' },
+	]}
+/>
+
+## The problem
+
+Mobile networks spend much of their energy in the radio access network, and carrier shutdown saves it by switching off
+the radio of underused cells, mostly at night. Usually only capacity cells may switch off, while the coverage layer
+stays on to keep the service. A high-altitude platform station (HAPS) acting as a **Hypercell**, one wide-area cell
+covering the whole terrestrial network, removes that limit: coverage cells may switch off too.
+
+Giulia's own carrier shutdown decides locally, from what paired cells tell each other. A central view can do better:
+choose the combination of carriers to keep on across the whole network. But a few square kilometres hold hundreds of 4G
+and 5G cells, one binary decision each, and every candidate costs a network simulation. Bayesian optimization (BO) is
+made for expensive evaluations, yet even its best high-dimensional variants work up to a few tens of variables.
+
+<NetworkScene />
+
+## A twin and an offline search
+
+<FrameworkDiagram />
+
+The carrier states of the terrestrial cells are chosen to minimize expected power while keeping every UE's rate close
+to its demand:
+
+$$
+\min_{\mathbf{x} \in \{0,1\}^{|\mathcal{C}_\text{tn}|}} \;\mathbb{E}\Bigl[\sum_{c \in \mathcal{C}_\text{tn}} p_c\bigl(\mathbf{x}, \boldsymbol{\xi}(\mathbf{x})\bigr)\Bigr]
+\quad \text{s.t.} \quad \bigl|\,\mathbb{E}\bigl[R_u(\mathbf{x}, \boldsymbol{\xi}(\mathbf{x}))\bigr] - R^\star_u\bigr| \le \epsilon \quad \forall u
+$$
+
+where $\mathbf{x}$ holds one on–off state per cell, $\boldsymbol{\xi}(\mathbf{x})$ is the random network state it
+induces, $p_c$ the power of cell $c$, and $R_u$, $R^\star_u$ the rate a UE gets and the rate it asks for. The search
+space doubles with every cell. To search it, the constraint becomes a score. A UE's satisfaction is the share of its
+demand that is met, $s_u = \min(R_u / R^\star_u, 1)$, and the network's is the mean, $S(\mathbf{x})$. The power is
+normalized between all carriers off and all on at full load,
+$\tilde P(\mathbf{x}) = \mathrm{clip}\bigl((P_\text{TN}(\mathbf{x}) - P_\text{min}) / (P_\text{max} - P_\text{min}), 0, 1\bigr)$.
+The reward maximized and reported is
+
+$$
+J(\mathbf{x}) = \tfrac{1}{2}\, S(\mathbf{x}) - \tfrac{1}{2}\, \tilde P(\mathbf{x}),
+$$
+
+the two terms weighted equally, so $J$ lies between −0.5 and 0.5.
+
+## Communities, then trust regions
+
+ComBO rests on **TuRBO**, a trust-region BO method: several local searches, each with its own Gaussian-process model
+confined to a region around a good point, which grows after successes and shrinks after failures. With binary
+variables the region is a Hamming ball: how many carriers a candidate may flip from the current configuration. Even so,
+114 variables are many, so ComBO first cuts the network apart.
+
+Each terrestrial cell forwards its UEs' Layer-1 RSRP reports to the Hypercell; a cell nobody hears is set to −200 dBm.
+From them comes the [fallback matrix](/reference/energy-efficiency/#cell-pairing) $\mathbf{F}$, the share of a cell's
+UEs that would land on each other cell if it were gone: the matrix Giulia's pairing computes, used here whole, as a
+weighted directed graph. The **Leiden** algorithm partitions that graph with the Reichardt–Bornholdt quality function
+
+$$
+Q = \sum_{i,j} \Bigl(F_{ij} - \gamma\,\frac{k^\text{out}_i\, k^\text{in}_j}{m}\Bigr)\,\delta(g_i, g_j),
+$$
+
+with $k^\text{out}_i$ and $k^\text{in}_j$ the outgoing and incoming strengths, $m$ the total weight and $\gamma$ the
+resolution: a community is a set of cells whose users fall back on one another.
+
+<PipelineDiagram />
+
+## Setting
+
+- **Network**: the two-tier 3GPP UMa layout of 19 tri-sectorized sites, 500 m apart, with co-located 4G (2 GHz,
+  coverage) and 5G (3.5 GHz, capacity) layers: 114 terrestrial cells. One single-sector HAPS with a reflector antenna at
+  1.8 GHz flies at 20 km over the centre, with TR 38.811 propagation.
+- **Equipment**: the power-model parameters of every radio unit are randomized once and then kept, so cells differ in
+  what they save: which cells sleep matters, not only how many.
+- **Users**: the number of UEs follows the daily profile below; their positions follow a continuous density with
+  Gaussian hotspots; demands follow the low and medium [traffic profiles](/reference/energy-efficiency/#traffic).
+- **Search**: Leiden with γ = 1, which gives nine or ten communities of 6 to 20 cells depending on its seed. Per
+  community, TuRBO with three trust regions, Hamming radii of 3 at start, 1 at least and 8 at most, grown after 3
+  successes and shrunk after 10 failures, with LogEI as acquisition function, and a budget of
+  $n_\text{init} = \mathrm{clip}(|\mathcal{C}_k|, 5, 25)$ and
+  $n_\text{tot} = n_\text{init} + \mathrm{clip}(2|\mathcal{C}_k|, 15, 60)$. A sweep that improves the reward by less
+  than 10⁻⁴ triggers a restart that flips five carriers of the best configuration, for at most two rounds; the joint
+  polish starts with a Hamming radius of 2.
+- **Evaluation**: 10 network realizations per candidate; optimization in one environment, final evaluation in another
+  it never saw; global BO and ComBO averaged over three independent runs; two hours, 06:00 and 21:00.
+
+<DailyProfileChart />
+
+The baselines are the two extremes, every carrier off and none off, Giulia's distributed shutdown in the hierarchical
+(H) and non-hierarchical (NH) Hypercell pairings with the threshold pairs (0.1, 0.6), (0.3, 0.7) and (0.5, 0.9), and a
+global BO over all 114 cells at once.
+
+## Results
+
+<ComboChart />
+
+ComBO has the highest reward in all four scenarios: 0.367 on average against 0.286 for global BO, a gain of 28.10%
+that ranges from 23.18% to 32.26%, the largest at 21:00 with medium traffic. Its normalized power averages 0.164
+against 0.295 for global BO, 44.41% less, and 83.57% less than with every cell on.
+
+More shutdowns are not the aim. At 06:00 with low traffic the most aggressive hierarchical policy reaches a normalized
+power of 0.10 against ComBO's 0.11, but its mean and 5th-percentile satisfaction drop to 0.75 and 0.15, where ComBO
+keeps 0.96 and 0.81. In the same scenario ComBO keeps 16 cells on where global BO keeps 9, and lifts satisfaction from
+0.80 and 0.29 to 0.96 and 0.81; at 21:00 it trims the active cells from 22.33 to 19 on average. The chosen
+configurations keep the coverage-oriented 4G cells more often and switch off 5G capacity cells, usually the most
+power-hungry, more selectively, with the Hypercell filling the coverage gaps.
+
+<TradeoffChart />
+
+The Hypercell's PRB load rises from about 0.00–0.27 without shutdown to 0.18–0.71 with ComBO: it absorbs the traffic
+the terrestrial network sheds, yet stays partly idle. That points at what ComBO does not touch yet: association and
+offloading thresholds, which a joint optimization could use to send more users to the platform.
+
+## What Giulia contributes
+
+ComBO lives outside the simulator and uses only its public interfaces. The twin is a Giulia instance. The graph is the
+fallback matrix of Giulia's pairing module, read from the same instance that scores the candidates, with the HAPS row
+and column removed so the graph holds only the cells ComBO controls, in their table order. Each candidate's states are
+written into the network table before `configure()` through the BO evaluation path, which applies a configuration
+through [Dedalo](/reference/dedalo/), runs the simulation and turns the measurements into one score. No RRM, RRC or
+pairing code changes: every configuration goes through the same measurements, scheduling and power models as any other
+Giulia run.

@@ -1,0 +1,84 @@
+---
+/* The channel between a UE antenna element and a cell antenna element, built step by step.
+   The scenario family changes the large-scale models; the rest of the chain is shared. */
+import Diagram from '../../diagram/Diagram.astro';
+import DNode from '../../diagram/DNode.astro';
+import DEdge from '../../diagram/DEdge.astro';
+import { edge, rounded, arrowhead, type Box } from '../../../lib/diagram';
+
+const W = 880, H = 420;
+const top = (i: number): Box => ({ x: 24 + i * 118, y: 70, w: 108, h: 58 });
+const bot = (i: number): Box => ({ x: 24 + i * 166, y: 236, w: 150, h: 58 });
+const N = {
+	geo: top(0), los: top(1), k: top(2), pl: top(3), o2i: top(4), sh: top(5), slow: top(6),
+	steer: bot(0), losch: bot(1), ff: bot(2), comp: bot(3), prec: bot(4),
+	sionna: { x: 24 + 2 * 166, y: 340, w: 150, h: 50 },
+};
+const chain = (a: Box, b: Box) => edge(a, b);
+const e = {
+	gl: chain(N.geo, N.los), lk: chain(N.los, N.k), kp: chain(N.k, N.pl), po: chain(N.pl, N.o2i), os: chain(N.o2i, N.sh), ss: chain(N.sh, N.slow),
+	sl: chain(N.steer, N.losch), lf: chain(N.losch, N.ff), fc: chain(N.ff, N.comp), cp: chain(N.comp, N.prec),
+	gs: edge(N.geo, N.steer, 'b', 't'),
+	sc: edge(N.slow, N.comp, 'b', 't'),
+	kf: edge(N.k, N.ff, 'b', 't', { shiftB: -30 }),
+	sn: edge(N.sionna, N.comp, 'r', 'b'),
+};
+
+const families: [string, Record<string, string>][] = [
+	['3GPP TR 38.901 · 5G UMa and UMi', { los: 'TR 38.901', k: 'log-normal', pl: 'breakpoint d_BP', o2i: 'low/high loss' }],
+	['ITU-R M.2135 · IMT-Advanced UMa and UMi', { los: 'M.2135', k: 'M.2135', pl: 'M.2135', o2i: 'in path loss' }],
+	['3GPP TR 36.814 · LTE Case 1', { los: 'Case 1', k: 'TR 36.814', pl: 'Case 1', o2i: '' }],
+	['3GPP TR 36.777 · aerial UEs', { los: 'height-aware', k: 'Annex B', pl: 'up to 300 m', o2i: '' }],
+	['3GPP TR 38.811 · non-terrestrial and HAPS', { los: 'elevation', k: 'elevation bins', pl: '+ atmosphere', o2i: 'elevation' }],
+];
+const notes = (n: Record<string, string>) => Object.entries(n).map(([id, t]) => [0, 'note', id, t]);
+const story = [
+	...families.map(([name, n], i) => ({ step: i + 1, dur: 3200, cap: name + ': the large-scale models change with the standard.', ev: [...notes(n), [0, 'active', Object.keys(n).filter((id) => n[id])]] })),
+	{ step: 6, dur: 5200, cap: 'The rest is shared: slow gain, LoS channel, Rician fading, the composite channel, precoding.', ev: [[0, 'active', ['slow']], [200, 'move', 'slow>comp'], [600, 'active', ['steer']], [700, 'move', 'steer>losch'], [1300, 'active', ['losch']], [1400, 'move', 'losch>ff'], [2000, 'active', ['ff']], [2100, 'move', 'ff>comp'], [2700, 'active', ['comp']], [2800, 'move', 'comp>prec'], [3400, 'active', ['prec']]] },
+];
+---
+
+<Diagram
+	title="How a channel is built"
+	sub="Step through the five standard families, or hover a block."
+	width={W}
+	height={H}
+	label="Channel chain. Large scale: geometry, LoS state, K-factor, path loss, outdoor-to-indoor loss, shadowing, slow gain. Small scale: steering vectors, LoS channel, fast fading, composite channel, precoded SSB and CSI-RS channels. An optional Sionna channel can replace the analytical fast fading."
+	story={story}
+	steps={[
+		{ step: 1, label: 'TR 38.901' },
+		{ step: 2, label: 'M.2135' },
+		{ step: 3, label: 'TR 36.814' },
+		{ step: 4, label: 'TR 36.777' },
+		{ step: 5, label: 'TR 38.811' },
+		{ step: 6, label: 'Shared chain' },
+	]}
+	wide
+>
+	<text class="group-label" x="24" y="44">Large scale, per UE–cell link</text>
+	<text class="group-label" x="24" y="212">Small scale, per antenna element and PRB</text>
+	{Object.entries(e).map(([k, v]) => {
+		const keys: Record<string, string> = { gl: 'geo>los', lk: 'los>k', kp: 'k>pl', po: 'pl>o2i', os: 'o2i>sh', ss: 'sh>slow', sl: 'steer>losch', lf: 'losch>ff', fc: 'ff>comp', cp: 'comp>prec', gs: 'geo>steer', sc: 'slow>comp', kf: 'k>ff', sn: 'sionna>comp' };
+		return <DEdge edge={keys[k]} d={v.d} arrow={v.arrow} dashed={k === 'sn' || k === 'kf'} />;
+	})}
+	<DNode id="geo" {...N.geo} title="Geometry" />
+	<DNode id="los" {...N.los} title="LoS state" tone="2" />
+	<DNode id="k" {...N.k} title="K-factor" tone="2" />
+	<DNode id="pl" {...N.pl} title="Path loss" tone="2" />
+	<DNode id="o2i" {...N.o2i} title="O2I loss" tone="2" />
+	<DNode id="sh" {...N.sh} title="Shadowing" />
+	<DNode id="slow" {...N.slow} title="Slow gain" tone="1" />
+	<DNode id="steer" {...N.steer} title="Steering vectors" sub="TR 38.901 §7.5" />
+	<DNode id="losch" {...N.losch} title="LoS channel" sub="mean, no fading" />
+	<DNode id="ff" {...N.ff} title="Fast fading" sub="Rician, per PRB" />
+	<DNode id="comp" {...N.comp} title="Composite" sub="H = √G · h" mono tone="1" />
+	<DNode id="prec" {...N.prec} title="Precoded" sub="SSB, CSI-RS beams" />
+	<DNode id="sionna" {...N.sionna} title="Sionna, optional" sub="OFDM or ray tracing" tone="soft" />
+
+	<Fragment slot="caption">
+		The slow gain adds the antenna pattern gain and the shadowing to the losses: <code>G = A − L − O2I + S</code> in dB. Fast
+		fading mixes a deterministic LoS part weighted by √(K/(K+1)) with Rayleigh scattering weighted by √(1/(K+1)). When
+		Sionna is installed, its TR 38.901 OFDM channel, or a ray-traced one for data-driven scenarios, takes the place of
+		the analytical fading.
+	</Fragment>
+</Diagram>

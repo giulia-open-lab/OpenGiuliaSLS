@@ -1,0 +1,63 @@
+---
+/* Power of one radio unit carrying three cells, against how many of its sectors are asleep. */
+import ChartFrame from '../ChartFrame.astro';
+import data from '../../../data/carrier-shutdown-power.json';
+import type { BarSpec } from '../../../lib/charts/types';
+import { fmt } from '../../../lib/svg';
+
+const t = data.terms_W;
+const constant = t.rf_chains + t.mcpa;
+// The transmit term is per cell and vanishes with each sleeping sector; P0 drops only when all three sleep
+const rows = data.sectors_asleep.map((k) => {
+	const p0 = k === 3 ? t.P0_all_asleep : t.P0_active;
+	const tx = (t.transmit_all_on * (3 - k)) / 3;
+	return { k, p0, tx, total: p0 + tx + constant };
+});
+const save = (k: number) => rows[0].total - rows[k].total;
+const spec: BarSpec = {
+	kind: 'bar',
+	orientation: 'vertical',
+	width: 560,
+	height: 330,
+	margin: { l: 56, r: 16, t: 36, b: 46 },
+	categories: rows.map((r) => ({ key: String(r.k), label: `${r.k} of 3 asleep`, focus: r.k === 3 })),
+	series: [
+		{ key: 'const', label: 'RF chains and amplifiers', cls: 'base-2' },
+		{ key: 'p0', label: 'static power P₀', cls: 's1' },
+		{ key: 'tx', label: 'transmit power term', cls: 's2' },
+	],
+	stacked: true,
+	views: [
+		{
+			key: 'all',
+			max: 250,
+			values: rows.map((r) => [constant, r.p0, r.tx]),
+			tipFoot: rows.map((r) => (r.k === 0 ? 'all sectors on' : `saves ${fmt(save(r.k), 1)} W against all on`)),
+			take: `One sector asleep saves <b>${fmt(save(1), 1)} W</b>, two save ${fmt(save(2), 1)} W, all three <b>${fmt(save(3), 1)} W</b>: the static power falls only when the whole radio unit sleeps.`,
+		},
+	],
+	valueTitle: 'Radio-unit power (W)',
+	unit: 'W',
+	digits: 0,
+	labels: 'totals',
+	label: 'Stacked bars of the power of one radio unit with zero to three of its sectors asleep.',
+};
+---
+
+<ChartFrame
+	spec={spec}
+	title="What carrier shutdown saves, per radio unit"
+	sub={`${data.radio_unit}.`}
+	legend={[
+		{ cls: 'base-2', label: 'RF chains and amplifiers' },
+		{ cls: 's1', label: 'static power P₀' },
+		{ cls: 's2', label: 'transmit power term' },
+	]}
+	table={{ head: ['Sectors asleep', 'RU power (W)', 'Saving (W)'], rows: rows.map((r) => [`${r.k} of 3`, fmt(r.total, 1), r.k === 0 ? '—' : fmt(save(r.k), 1)]) }}
+	take
+>
+	Only two of the four terms respond to a shutdown. The transmit term is per cell and disappears with each sector,
+	because −∞ dBm is zero watts. The static power drops from 171.00 W to 90.63 W only when every cell on the radio unit
+	is asleep. RF chains, amplifiers and the baseband unit's 220 W stay constant. Scattered single-sector shutdowns
+	therefore look disappointing for a structural reason, not a modelling one.
+</ChartFrame>

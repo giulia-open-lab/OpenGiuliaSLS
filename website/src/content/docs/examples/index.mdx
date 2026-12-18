@@ -1,0 +1,23 @@
+---
+title: Examples
+description: 'Seven short examples that run basic Giulia simulations, each with the output it printed.'
+sidebar:
+  order: 0
+---
+
+Each example is complete: save the file in the root of your clone, run it there with the `giulia` environment active,
+and compare with the output shown, which comes from a fresh clone on Ubuntu with an RTX 6000 Ada. Numbers can differ
+in the last digits on other hardware or library versions.
+
+| Example | What it shows | Time |
+| --- | --- | --- |
+| [Run from Python](/examples/from-python/) | `main.py`'s two steps in your own script | 11 s |
+| [Build the simulator yourself](/examples/direct-loop/) | the constructor and the episode and step loop, no configuration file | 11 s |
+| [A 4G/5G network with GiuliaMfl](/examples/multilayer/) | another scenario and preset, from a configuration file | 18 s |
+| [Choose and read outputs](/examples/read-results/) | selecting exported fields, reading the Parquet datasets | seconds |
+| [Watch KPIs live](/examples/live-monitor/) | the monitor on other quantities while a run proceeds | 11 s |
+| [Switch cells off with Dedalo](/examples/dedalo-shutdown/) | a minimal Dedalo realization and the power it saves | 19 s |
+| [Run the tests](/examples/tests/) | the unit and pipeline tests, and what the regression suite needs | 1 s to 4 min |
+
+The times include starting Python and building the network. The multilayer examples reuse the cell pairing cached by
+an earlier run of that scenario; without it, the first run adds about 74 s.

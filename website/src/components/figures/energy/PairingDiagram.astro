@@ -1,0 +1,60 @@
+---
+/* Cell pairing by fallback: remove a capacity cell and count where its UEs go. Counts are illustrative. */
+import Diagram from '../../diagram/Diagram.astro';
+import DNode from '../../diagram/DNode.astro';
+import DEdge from '../../diagram/DEdge.astro';
+import { edge, type Box } from '../../../lib/diagram';
+
+const W = 880, H = 360;
+const N = {
+	cap: { x: 90, y: 140, w: 180, h: 66 } as Box,
+	v1: { x: 560, y: 46, w: 200, h: 62 } as Box,
+	v2: { x: 560, y: 150, w: 200, h: 62 } as Box,
+	v3: { x: 560, y: 254, w: 200, h: 62 } as Box,
+};
+const e = { a: edge(N.cap, N.v1, 'r', 'l', { shiftA: -14 }), b: edge(N.cap, N.v2), c: edge(N.cap, N.v3, 'r', 'l', { shiftA: 14 }) };
+// The UEs the capacity cell serves, drawn around it (illustrative)
+const ues = Array.from({ length: 10 }, (_, i) => {
+	const a = (i / 10) * Math.PI * 2;
+	return { x: 180 + 128 * Math.cos(a), y: 173 + 62 * Math.sin(a) };
+});
+const story = [
+	{ step: 1, dur: 3000, cap: 'The capacity cell serves 10 UEs, each attached by maximum RSRP.', ev: [[0, 'active', ['cap']], [0, 'note', 'cap', '10 UEs']] },
+	{ step: 2, dur: 3800, cap: 'Take it away: each UE falls back to its strongest cell on the coverage layer.', ev: [[0, 'move', 'cap>v1'], [250, 'move', 'cap>v2'], [500, 'move', 'cap>v3'], [900, 'note', 'v1', '6 UEs'], [900, 'note', 'v2', '3 UEs'], [900, 'note', 'v3', '1 UE'], [900, 'active', ['v1', 'v2', 'v3']]] },
+	{ step: 3, dur: 3400, cap: 'The fallback weights are the shares that land on each cell: 0.6, 0.3 and 0.1.', ev: [[0, 'note', 'v1', 'w = 0.6'], [0, 'note', 'v2', 'w = 0.3'], [0, 'note', 'v3', 'w = 0.1']] },
+	{ step: 4, dur: 3400, cap: 'The pairing keeps the cell that would absorb most of the load: the first coverage cell.', ev: [[0, 'active', ['cap', 'v1']], [200, 'move', 'cap>v1'], [600, 'check', 'v1', 'p(c) = argmax w']] },
+];
+---
+
+<Diagram
+	title="Pairing a capacity cell"
+	sub="The partner is the cell that would inherit its users, not the nearest one."
+	width={W}
+	height={H}
+	label="A capacity cell serving ten UEs is removed; six of its UEs fall back to the first coverage cell, three to the second, one to the third. The fallback weights are 0.6, 0.3 and 0.1, and the capacity cell is paired with the first coverage cell."
+	story={story}
+	steps={[
+		{ step: 1, label: 'Serve' },
+		{ step: 2, label: 'Fall back' },
+		{ step: 3, label: 'Weigh' },
+		{ step: 4, label: 'Pair' },
+	]}
+	wide
+>
+	{ues.map((u) => <circle cx={u.x} cy={u.y} r="5" style="fill: var(--g-s2); opacity: .55" />)}
+	<text class="group-label" x="90" y="40">Capacity layer</text>
+	<text class="group-label" x="560" y="34">Coverage layer</text>
+	<DEdge edge="cap>v1" d={e.a.d} arrow={e.a.arrow} />
+	<DEdge edge="cap>v2" d={e.b.d} arrow={e.b.arrow} />
+	<DEdge edge="cap>v3" d={e.c.d} arrow={e.c.arrow} />
+	<DNode id="cap" {...N.cap} title="Capacity cell c" sub="5G, 3.5 GHz" tone="2" />
+	<DNode id="v1" {...N.v1} title="Coverage cell 1" sub="4G, 2.0 GHz" tone="1" />
+	<DNode id="v2" {...N.v2} title="Coverage cell 2" sub="4G, 2.0 GHz" tone="1" />
+	<DNode id="v3" {...N.v3} title="Coverage cell 3" sub="4G, 2.0 GHz" tone="1" />
+
+	<Fragment slot="caption">
+		The counts are illustrative. In Giulia the measurement comes from a dedicated simulation of the same deployment,
+		repeated over 100 UE realizations with shadowing removed, so the weights estimate the load a cell would really
+		inherit under the actual UE spread and propagation.
+	</Fragment>
+</Diagram>

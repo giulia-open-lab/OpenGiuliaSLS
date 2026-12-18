@@ -1,0 +1,46 @@
+---
+/* The single credit line: the institution that develops Giulia, with its logo untouched. */
+import { href, REPO } from '../site.mjs';
+---
+
+<div class="g-credit not-content">
+	<span class="g-credit-logo"><img src={href('/logos/upv.png')} alt="Universitat Politècnica de València" width="800" height="283" loading="lazy" /></span>
+	<p>Giulia is developed at the Universitat Politècnica de València. Its source code is public on <a href={REPO}>GitHub</a>.</p>
+</div>
+
+<style>
+	.g-credit {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1.25rem;
+		margin-top: 2.5rem;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--g-hair);
+		font-size: 0.875rem;
+		color: var(--g-ink-2);
+	}
+	.g-credit p {
+		margin: 0;
+		max-width: 46ch;
+	}
+	.g-credit a {
+		color: var(--g-ink);
+	}
+	/* The logo stays as supplied: on a pale paper plaque in the dark theme */
+	.g-credit-logo {
+		display: inline-flex;
+		padding: 0.35rem 0.6rem;
+		border-radius: 8px;
+		background: #d5dbe5;
+	}
+	:root[data-theme='light'] .g-credit-logo {
+		background: transparent;
+		padding-inline: 0;
+	}
+	.g-credit-logo img {
+		display: block;
+		width: 140px;
+		height: auto;
+	}
+</style>

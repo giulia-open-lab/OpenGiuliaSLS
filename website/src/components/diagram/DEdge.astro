@@ -1,0 +1,17 @@
+---
+/* One edge of a block diagram, keyed "from>to" for the hover relations and the pulses. */
+interface Props {
+	edge: string;
+	d: string;
+	arrow?: string;
+	dashed?: boolean;
+	label?: string;
+	lx?: number;
+	ly?: number;
+}
+const { edge, d, arrow, dashed = false, label, lx, ly } = Astro.props;
+---
+
+<path class:list={['edge', { dashed }]} d={d} data-edge={edge} />
+{arrow && <path class="arrowhead" d={arrow} />}
+{label && <text class="t-mono" x={lx} y={ly} text-anchor="middle">{label}</text>}

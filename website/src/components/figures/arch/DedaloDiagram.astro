@@ -1,0 +1,78 @@
+---
+/* The access points between an external program and Giulia, visited in the order of a study. */
+import Diagram from '../../diagram/Diagram.astro';
+import DNode from '../../diagram/DNode.astro';
+import DEdge from '../../diagram/DEdge.astro';
+import { edge, type Box } from '../../../lib/diagram';
+
+const W = 880, H = 430;
+const ap = (y: number): Box => ({ x: 272, y, w: 196, h: 56 });
+const N = {
+	agent: { x: 40, y: 150, w: 160, h: 118 },
+	input: ap(40), dinit: ap(116), dset: ap(192), mon: ap(268), out: ap(344),
+	ginit: { x: 560, y: 70, w: 180, h: 62 },
+	proc: { x: 560, y: 214, w: 180, h: 104 },
+};
+const e = {
+	ai: edge(N.agent, N.input, 'r', 'l', { shiftA: -40 }), ad: edge(N.agent, N.dinit, 'r', 'l', { shiftA: -20 }), as: edge(N.agent, N.dset, 'r', 'l', { shiftA: 0 }),
+	ma: edge(N.mon, N.agent, 'l', 'r', { shiftB: 20 }), oa: edge(N.out, N.agent, 'l', 'r', { shiftB: 40 }),
+	ig: edge(N.input, N.ginit, 'r', 'l', { shiftB: -14 }), dg: edge(N.dinit, N.ginit, 'r', 'l', { shiftB: 14 }),
+	sp: edge(N.dset, N.proc, 'r', 'l', { shiftB: -30 }),
+	pm: edge(N.proc, N.mon, 'l', 'r', { shiftA: 10 }), po: edge(N.proc, N.out, 'b', 'r'),
+	gp: edge(N.ginit, N.proc, 'b', 't'),
+};
+const story = [
+	{ step: 1, dur: 3200, cap: 'The configuration file sets the experiment up once, before Giulia exists.', ev: [[0, 'move', 'agent>input'], [500, 'active', ['input']], [700, 'move', 'input>ginit'], [1200, 'active', ['input', 'ginit']]] },
+	{ step: 2, dur: 3200, cap: 'Dedalo binds to the live simulator and fixes what the study may change.', ev: [[0, 'move', 'agent>dinit'], [500, 'active', ['dinit']], [700, 'move', 'dinit>ginit'], [1200, 'active', ['dinit', 'ginit']]] },
+	{ step: 3, dur: 3600, cap: 'process_static(), before each episode: settings that hold for the episode, cell side.', ev: [[0, 'note', 'dset', 'process_static()'], [0, 'move', 'agent>dset'], [500, 'active', ['dset']], [800, 'move', 'dset>proc'], [1300, 'active', ['dset', 'proc']]] },
+	{ step: 4, dur: 3600, cap: 'process_realTime(), before each step: settings that need the UEs, such as target rates.', ev: [[0, 'note', 'dset', 'process_realTime()'], [200, 'move', 'dset>proc'], [700, 'active', ['dset', 'proc']]] },
+	{ step: 5, dur: 3000, cap: 'While the run proceeds, the monitor reads declared quantities live.', ev: [[0, 'move', 'proc>mon'], [500, 'active', ['mon']], [700, 'move', 'mon>agent'], [1200, 'active', ['mon', 'agent']]] },
+	{ step: 6, dur: 3200, cap: 'After the run the results come back as files, and the next decision can start.', ev: [[0, 'move', 'proc>out'], [500, 'active', ['out']], [700, 'move', 'out>agent'], [1200, 'active', ['out', 'agent']]] },
+];
+---
+
+<Diagram
+	title="Where an external program meets Giulia"
+	sub="Five access points: three write, two read. Hover one to see what it connects."
+	width={W}
+	height={H}
+	label="An external agent connects to Giulia through five access points: the input file and Dedalo Init act on Giulia Init; Dedalo settings act on Giulia Processing before each episode and each step; the monitor and the output files carry results back to the agent."
+	story={story}
+	steps={[
+		{ step: 1, label: 'Input' },
+		{ step: 2, label: 'Dedalo Init' },
+		{ step: 3, label: 'Episode' },
+		{ step: 4, label: 'Step' },
+		{ step: 5, label: 'Monitor' },
+		{ step: 6, label: 'Output' },
+	]}
+	wide
+>
+	<rect class="group-box" x="540" y="40" width="316" height="360" rx="16" />
+	<text class="group-label" x="556" y="60">Giulia</text>
+	<DEdge edge="agent>input" d={e.ai.d} arrow={e.ai.arrow} dashed />
+	<DEdge edge="agent>dinit" d={e.ad.d} arrow={e.ad.arrow} dashed />
+	<DEdge edge="agent>dset" d={e.as.d} arrow={e.as.arrow} dashed />
+	<DEdge edge="mon>agent" d={e.ma.d} arrow={e.ma.arrow} dashed />
+	<DEdge edge="out>agent" d={e.oa.d} arrow={e.oa.arrow} dashed />
+	<DEdge edge="input>ginit" d={e.ig.d} arrow={e.ig.arrow} />
+	<DEdge edge="dinit>ginit" d={e.dg.d} arrow={e.dg.arrow} />
+	<DEdge edge="dset>proc" d={e.sp.d} arrow={e.sp.arrow} />
+	<DEdge edge="proc>mon" d={e.pm.d} arrow={e.pm.arrow} />
+	<DEdge edge="proc>out" d={e.po.d} arrow={e.po.arrow} />
+	<DEdge edge="ginit>proc" d={e.gp.d} arrow={e.gp.arrow} />
+	<DNode id="agent" {...N.agent} title="External program" sub="optimizer, script, agent" />
+	<DNode id="input" {...N.input} title="Input" sub="config.yml, once" tone="soft" />
+	<DNode id="dinit" {...N.dinit} title="Dedalo Init" sub="what may change" tone="1" />
+	<DNode id="dset" {...N.dset} title="Dedalo settings" sub="each episode, each step" tone="1" />
+	<DNode id="mon" {...N.mon} title="Monitor" sub="live, by key" tone="2" />
+	<DNode id="out" {...N.out} title="Output" sub="Parquet, NPZ" tone="2" />
+	<DNode id="ginit" {...N.ginit} title="Giulia Init" sub="static network" />
+	<DNode id="proc" {...N.proc} title="Giulia Processing" sub="episodes and steps" />
+
+	<Fragment slot="caption">
+		An external program never writes into Giulia Init or Processing directly: every change to a running simulation
+		goes through Dedalo, which sits inside the simulator and follows its execution order. Reading goes through SaveAble,
+		live or from files. Together they close the loop: each decision uses the state the previous interval produced.
+	</Fragment>
+</Diagram>

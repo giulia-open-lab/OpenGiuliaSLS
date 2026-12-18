@@ -1,0 +1,53 @@
+---
+/* One shutdown and wake-up cycle between a capacity cell and its paired coverage cell.
+   Loads are schematic; the thresholds are the balanced pair, 30% to sleep and 70% to wake. */
+import Diagram from '../../diagram/Diagram.astro';
+import DNode from '../../diagram/DNode.astro';
+import DEdge from '../../diagram/DEdge.astro';
+import { edge, type Box } from '../../../lib/diagram';
+
+const W = 880, H = 300;
+const N = {
+	cap: { x: 110, y: 110, w: 240, h: 84 } as Box,
+	cov: { x: 530, y: 110, w: 240, h: 84 } as Box,
+};
+const e = { cc: edge(N.cap, N.cov, 'r', 'l', { shiftA: -14, shiftB: -14 }), back: edge(N.cov, N.cap, 'l', 'r', { shiftA: 14, shiftB: 14 }) };
+const story = [
+	{ step: 1, dur: 3000, cap: 'Night: the capacity cell carries 12% of its PRBs, its paired coverage cell 6%.', ev: [[0, 'set', { cap: 12, cov: 6 }], [0, 'on', { cap: true }], [0, 'active', ['cap']]] },
+	{ step: 2, dur: 4200, cap: 'Shutdown rule: the pair together under the threshold, so the carrier switches off.', ev: [[0, 'check', 'cap', '12% + 6% ≤ 30% ✓'], [1600, 'move', 'cap>cov'], [2200, 'on', { cap: false }], [2200, 'set', { cap: 0, cov: 19 }], [2400, 'active', ['cov']]] },
+	{ step: 2, dur: 3000, cap: 'Its event returns −1 and leaves the queue; its UEs now load the coverage cell.', ev: [[0, 'note', 'cap', 'event removed']] },
+	{ step: 3, dur: 3400, cap: 'Evening: the coverage cell passes the 70% wake-up threshold.', ev: [[0, 'note', 'cap', ''], [0, 'set', { cov: 78 }], [1200, 'check', 'cov', '78% > 70%: wake a cell']] },
+	{ step: 4, dur: 3800, cap: 'It sends a wake-up message and puts the capacity cell\'s event back in the queue.', ev: [[0, 'move', 'cov>cap'], [900, 'on', { cap: true }], [900, 'set', { cap: 38, cov: 44 }], [1000, 'active', ['cap', 'cov']]] },
+];
+---
+
+<Diagram
+	title="One shutdown and wake-up cycle"
+	sub="Each cell decides locally, from its own load and what its paired cell tells it."
+	width={W}
+	height={H}
+	label="A capacity cell at 12 percent load and its coverage cell at 6 percent meet the shutdown rule, so the capacity carrier switches off and its users move to the coverage cell. Later the coverage cell passes 70 percent load and wakes the capacity cell, which takes users back."
+	story={story}
+	initial={{ load: { cap: 12, cov: 6 } }}
+	steps={[
+		{ step: 1, label: 'Low load' },
+		{ step: 2, label: 'Shut down' },
+		{ step: 3, label: 'Congestion' },
+		{ step: 4, label: 'Wake up' },
+	]}
+	wide
+>
+	<DEdge edge="cap>cov" d={e.cc.d} arrow={e.cc.arrow} />
+	<DEdge edge="cov>cap" d={e.back.d} arrow={e.back.arrow} dashed />
+	<text class="edge-label" x="440" y="100" text-anchor="middle">load reports, UEs</text>
+	<text class="edge-label" x="440" y="216" text-anchor="middle">#Event_CarrierShutdownWakeUp</text>
+	<DNode id="cap" {...N.cap} title="Capacity cell" sub="5G · shuts itself down" tone="2" meter />
+	<DNode id="cov" {...N.cov} title="Coverage cell" sub="4G · wakes its partners" tone="1" meter hot={70} />
+
+	<Fragment slot="caption">
+		The shutdown rule budgets the pair: a capacity cell switches off only if its load plus its coverage cell's stays
+		under Θ<sub>off</sub>, so even an idle capacity cell stays on when its partner is busy. A coverage cell above
+		Θ<sub>on</sub> wakes one partner per evaluation, the one that served the most UEs before it slept, and never sends a
+		second request while one is pending.
+	</Fragment>
+</Diagram>

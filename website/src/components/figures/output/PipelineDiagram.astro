@@ -1,0 +1,67 @@
+---
+/* The output pipeline: register, collect, accumulate, export; the monitor reads the same registry live. */
+import Diagram from '../../diagram/Diagram.astro';
+import DNode from '../../diagram/DNode.astro';
+import DEdge from '../../diagram/DEdge.astro';
+import { edge, type Box } from '../../../lib/diagram';
+
+const W = 880, H = 330;
+const b = (x: number, y: number, w = 150, h = 62): Box => ({ x, y, w, h });
+const N = {
+	reg: b(40, 70), col: b(220, 70), acc: b(400, 70), exp: b(580, 70, 130),
+	npz: b(740, 40, 116, 54), pq: b(740, 120, 116, 54),
+	mon: b(220, 214, 330),
+};
+const e = {
+	rc: edge(N.reg, N.col), ca: edge(N.col, N.acc), ae: edge(N.acc, N.exp),
+	en: edge(N.exp, N.npz, 'r', 'l', { shiftA: -12 }), ep: edge(N.exp, N.pq, 'r', 'l', { shiftA: 12 }),
+	rm: edge(N.reg, N.mon, 'b', 'l'),
+};
+const story = [
+	{ step: 1, dur: 3000, cap: 'Building a SaveAble module registers it with the registry of its thread.', ev: [[0, 'active', ['reg']]] },
+	{ step: 2, dur: 3600, cap: 'Every step, the current value of each declared variable is copied into a buffer.', ev: [[0, 'move', 'reg>col'], [600, 'active', ['col']], [900, 'check', 'col', 'names, not values: read now']] },
+	{ step: 3, dur: 3000, cap: 'At the end of each episode, the buffers are indexed by episode and kept in memory.', ev: [[0, 'move', 'col>acc'], [600, 'active', ['acc']]] },
+	{ step: 4, dur: 3600, cap: 'At the end of the run: fields filtered, labels resolved, every enabled format written.', ev: [[0, 'move', 'acc>exp'], [600, 'active', ['exp']], [1200, 'move', 'exp>npz'], [1200, 'move', 'exp>pq'], [1800, 'active', ['npz', 'pq']]] },
+	{ step: 5, dur: 3400, cap: 'Meanwhile a monitor thread reads the same keys live, once every poll interval.', ev: [[0, 'move', 'reg>mon'], [700, 'active', ['mon']]] },
+];
+---
+
+<Diagram
+	title="From a declared variable to a file on disk"
+	sub="Collection never depends on where a variable will be written."
+	width={W}
+	height={H}
+	label="Pipeline: registration when a module is built, collection at every step, accumulation at the end of every episode, export at the end of the run into an NPZ archive and one Parquet dataset per label; a monitor thread reads the registry while the simulation runs."
+	story={story}
+	steps={[
+		{ step: 1, label: 'Register' },
+		{ step: 2, label: 'Collect' },
+		{ step: 3, label: 'Accumulate' },
+		{ step: 4, label: 'Export' },
+		{ step: 5, label: 'Monitor' },
+	]}
+	wide
+>
+	<text class="group-label" x="40" y="52">Simulation thread</text>
+	<text class="group-label" x="40" y="206">Monitor thread</text>
+	<DEdge edge="reg>col" d={e.rc.d} arrow={e.rc.arrow} />
+	<DEdge edge="col>acc" d={e.ca.d} arrow={e.ca.arrow} />
+	<DEdge edge="acc>exp" d={e.ae.d} arrow={e.ae.arrow} />
+	<DEdge edge="exp>npz" d={e.en.d} arrow={e.en.arrow} />
+	<DEdge edge="exp>pq" d={e.ep.d} arrow={e.ep.arrow} />
+	<DEdge edge="reg>mon" d={e.rm.d} arrow={e.rm.arrow} dashed />
+	<text class="edge-label" x="120" y="268" text-anchor="middle">shared registry</text>
+	<DNode id="reg" {...N.reg} title="Register" sub="on construction" />
+	<DNode id="col" {...N.col} title="Collect" sub="every step" tone="1" />
+	<DNode id="acc" {...N.acc} title="Accumulate" sub="every episode" tone="1" />
+	<DNode id="exp" {...N.exp} title="Export" sub="end of run" tone="1" />
+	<DNode id="npz" {...N.npz} title="NPZ" sub="40 core KPIs" tone="soft" />
+	<DNode id="pq" {...N.pq} title="Parquet" sub="one per label" tone="2" />
+	<DNode id="mon" {...N.mon} title="Monitor" sub="Saveable.get(key), every poll_interval" />
+
+	<Fragment slot="caption">
+		The configuration acts on the export stage only, so collection and accumulation are the same whatever is
+		selected. Everything is kept in memory and written at the end: the complete evolution of each quantity ends up in
+		one dataset, at the price of memory and a final export cost.
+	</Fragment>
+</Diagram>

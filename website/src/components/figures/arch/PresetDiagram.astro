@@ -1,0 +1,66 @@
+---
+/* GiuliaStd against GiuliaMfl: the same modules, a different order. Mfl associates UEs on the
+   long-term channel first, then runs the per-PRB chain one layer at a time, on its own UEs only. */
+import Diagram from '../../diagram/Diagram.astro';
+import DNode from '../../diagram/DNode.astro';
+import DEdge from '../../diagram/DEdge.astro';
+import { edge, type Box } from '../../../lib/diagram';
+
+const W = 880, H = 344;
+const b = (x: number, y: number, w: number, h = 64): Box => ({ x, y, w, h });
+const S = {
+	geo: b(116, 54, 140), chan: b(280, 54, 178), meas: b(482, 54, 152), sinr: b(658, 54, 198),
+};
+const M = {
+	geo: b(116, 208, 140), longterm: b(280, 208, 178), assoc: b(482, 208, 152),
+	l4: b(658, 178, 198, 58), l5: b(658, 252, 198, 58),
+};
+const es = { a: edge(S.geo, S.chan), b: edge(S.chan, S.meas), c: edge(S.meas, S.sinr) };
+const em = { a: edge(M.geo, M.longterm), b: edge(M.longterm, M.assoc), c4: edge(M.assoc, M.l4), c5: edge(M.assoc, M.l5) };
+
+const story = [
+	{ step: 1, dur: 4200, cap: 'GiuliaStd builds the full channel of every UE–cell pair before it associates anyone.', ev: [[0, 'active', ['s-geo']], [400, 'move', 's-geo>s-chan'], [900, 'active', ['s-chan']], [1700, 'move', 's-chan>s-meas'], [2200, 'active', ['s-meas']], [3000, 'move', 's-meas>s-sinr'], [3400, 'active', ['s-sinr']]] },
+	{ step: 2, dur: 4600, cap: 'GiuliaMfl associates first on the long-term channel, then works layer by layer.', ev: [[0, 'active', ['m-geo']], [400, 'move', 'm-geo>m-long'], [900, 'active', ['m-long']], [1700, 'move', 'm-long>m-assoc'], [2200, 'active', ['m-assoc']], [3000, 'move', 'm-assoc>m-l4'], [3000, 'move', 'm-assoc>m-l5'], [3500, 'active', ['m-l4', 'm-l5']]] },
+];
+---
+
+<Diagram
+	title="Same modules, different order"
+	sub="Where each preset spends its per-PRB work."
+	width={W}
+	height={H}
+	label="Two lanes. GiuliaStd: geometry, full channel for all cells, measurements and association, then SINR, rate and power for the whole network. GiuliaMfl: geometry, long-term channel without fading, association, then fading, SINR and rate per frequency layer, for the UEs that layer serves."
+	story={story}
+	steps={[
+		{ step: 1, label: 'GiuliaStd' },
+		{ step: 2, label: 'GiuliaMfl' },
+	]}
+>
+	<text class="group-label" x="24" y="90">GiuliaStd</text>
+	<text class="group-label" x="24" y="244">GiuliaMfl</text>
+	<line x1="24" x2={W - 24} y1="152" y2="152" class="edge" style="stroke: var(--g-hair-2); stroke-dasharray: 3 5" />
+
+	<DEdge edge="s-geo>s-chan" d={es.a.d} arrow={es.a.arrow} />
+	<DEdge edge="s-chan>s-meas" d={es.b.d} arrow={es.b.arrow} />
+	<DEdge edge="s-meas>s-sinr" d={es.c.d} arrow={es.c.arrow} />
+	<DNode id="s-geo" {...S.geo} title="Geometry" sub="all UEs, all cells" />
+	<DNode id="s-chan" {...S.chan} title="Full channel" sub="every pair, every PRB" tone="1" />
+	<DNode id="s-meas" {...S.meas} title="Associate" sub="RSS, RSRP" />
+	<DNode id="s-sinr" {...S.sinr} title="SINR, rate, power" sub="all cells" />
+
+	<DEdge edge="m-geo>m-long" d={em.a.d} arrow={em.a.arrow} />
+	<DEdge edge="m-long>m-assoc" d={em.b.d} arrow={em.b.arrow} />
+	<DEdge edge="m-assoc>m-l4" d={em.c4.d} arrow={em.c4.arrow} />
+	<DEdge edge="m-assoc>m-l5" d={em.c5.d} arrow={em.c5.arrow} />
+	<DNode id="m-geo" {...M.geo} title="Geometry" sub="all UEs, all cells" />
+	<DNode id="m-long" {...M.longterm} title="Long-term" sub="no fast fading" tone="2" />
+	<DNode id="m-assoc" {...M.assoc} title="Associate" sub="SSB RSRP" />
+	<DNode id="m-l4" {...M.l4} title="Layer 1, per PRB" sub="its UEs only" />
+	<DNode id="m-l5" {...M.l5} title="Layer 2, per PRB" sub="its UEs only" />
+
+	<Fragment slot="caption">
+		The per-PRB work, fast fading, composite and precoded channels, RSS, RSRP, SINR and throughput, is what GiuliaMfl
+		restricts to the UEs each layer serves, through <code>update_ue_carrier_info()</code>. Much of the saved arithmetic
+		ran in parallel on the GPU anyway, so time drops less than memory.
+	</Fragment>
+</Diagram>

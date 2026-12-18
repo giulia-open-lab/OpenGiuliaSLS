@@ -1,0 +1,119 @@
+---
+title: Architecture
+description: 'How Giulia is organized: two phases, two presets, an event-driven engine, a modelling chain and the interfaces around it.'
+---
+
+import ArchitectureDiagram from '../../../components/figures/arch/ArchitectureDiagram.astro';
+import PresetDiagram from '../../../components/figures/arch/PresetDiagram.astro';
+
+Giulia keeps each job of a system-level simulation in its own configurable component: scenario configuration,
+network initialization, event management, radio and channel modelling, radio resource management (RRM) and
+performance evaluation. New models and algorithms slot into that chain without rewriting it.
+
+<ArchitectureDiagram />
+
+## Two phases
+
+**Initialization** builds the simulation once: it reads the configuration, picks the preset, generates the deployment
+and sets up every static component. **Processing** then prepares the event-driven engine and runs the interconnected
+processes, channel, RRM and performance, at the times the engine schedules them.
+
+Keeping the two apart pays off when the same network is evaluated again and again: the scenario is built once, and
+each operation then runs at its own update interval on the shared network state. The two phases have their own pages,
+[Initialization](/reference/initialization/) and [Processing and events](/reference/processing/).
+
+Inputs and outputs sit outside the modelling chain. A [configuration file](/reference/configuration/) defines the
+experiment, [SaveAble](/reference/output/) exposes chosen variables and KPIs, and [Dedalo](/reference/dedalo/) lets an
+external program change the network while it runs.
+
+## Presets
+
+A preset decides how the components are instantiated and chained for a class of scenarios, so the same models can be
+assembled into different pipelines. Giulia ships two.
+
+| | `GiuliaStd` | `GiuliaMfl` |
+| --- | --- | --- |
+| Network | one set of cells, possibly mixing technologies, layers and propagation models | one frequency layer at a time |
+| Cross-layer information | preserved | not preserved during the layer-by-layer processing |
+| Cost | higher time and memory | lower memory above all |
+| Choose it for | inter-frequency or inter-layer handover, anything that needs the whole network at once | studies where layers can be evaluated apart, such as some power-consumption analyses |
+
+Neither is better in general: the analysis decides. On the heaviest benchmark, GiuliaMfl saves 7% of the time and 35%
+of the average GPU memory ([Performance](/reference/performance/)). The difference comes from the order of the chain:
+
+<PresetDiagram />
+
+Both presets live in `giulia/presets/`, `g_standard_preset.py` and `g_multi_frequency_layer_preset.py`, and expose the
+same constructor and the same methods. The `preset` entry of the configuration picks one at run time.
+
+## The event-driven engine
+
+At the core of Giulia is a custom event-driven engine. During initialization the preset registers its operations with
+the engine together with their timing; an event names an operation, the time of its first execution and, when it
+repeats, its rescheduling interval. A processed event can be rescheduled or removed.
+
+This is what lets mobility, measurements, association, traffic and RRM decisions run on different timescales, and what
+makes snapshot and time-domain simulations two uses of the same engine. A new network-control function is added by
+defining its operation and its schedule, without redesigning the workflow. [Processing and events](/reference/processing/)
+describes the mechanism in detail.
+
+## The modelling chain
+
+Inside each step the engine runs the chain below. The figure above groups it into four blocks; in practice the events
+decide which functions run in a given step.
+
+1. **Playground**: the reference site grid, the UE area and any hotspots (`giulia/playground/`).
+2. **Network deployment**: base stations and their per-cell parameters, from the per-scenario builders in
+   `giulia/bs/bs_deployments.py`.
+3. **Antennas and beams**: arrays for cells and UEs, pattern gains, steering vectors, SSB and CSI-RS codebooks.
+4. **Resources and link level**: carriers, PRB grid, MCS tables, BLER-against-SINR tables and the SINR mapping (MIESM).
+5. **UEs**: positions from the chosen distribution and mobility model.
+6. **Geometry**: distances and angles between every UE and every cell, and between their antenna elements.
+7. **Channel**: LoS probability, K-factor, path loss, outdoor-to-indoor loss, shadowing, slow channel, LoS channel, fast
+   fading and the composite channel; see [Models and channels](/reference/models/).
+8. **Precoded channels**: SSB and CSI-RS precoding per UE and beam.
+9. **RSS and RSRP**: received power per UE and cell, for SSB and CSI-RS.
+10. **Association**: best serving cell and beam, then the frequency-priority re-selection.
+11. **Scheduling**: the PRBs each UE needs and the per-cell allocation, which gives the cell load.
+12. **SINR and throughput**: interference, SINR per PRB and throughput per UE, cell and carrier.
+13. **Energy**: power per radio unit and for the network.
+14. **Energy saving**: the per-cell carrier-shutdown decisions, scheduled last so they act on the next step; see
+    [Energy efficiency](/reference/energy-efficiency/).
+15. **Output**: every registered SaveAble variable is collected, and written at the end in the enabled formats.
+
+## Interfaces for external programs
+
+The models, RRM functions and evaluation modules are kept apart from the interfaces that configure the simulator and
+expose its results. An optimizer, a learning framework or an agent can therefore set parameters, run simulations and
+read observations without touching Giulia's internal logic, and being in Python, Giulia sits naturally next to
+numerical and learning libraries.
+
+| Interface | Direction | When it acts |
+| --- | --- | --- |
+| [Configuration file](/reference/configuration/) | in | once, before the simulator is built |
+| [Dedalo](/reference/dedalo/) | in | at construction, before each episode, before each step |
+| [Monitor](/reference/output/#the-monitor) | out | while the simulation runs |
+| [Output files](/reference/output/) | out | at the end of the run |
+
+## Where the code lives
+
+| Package | Role |
+| --- | --- |
+| `giulia/playground/` | site placement, UE area, hotspots, distances and angles |
+| `giulia/bs/` | network deployment, per-scenario builders, transmit power |
+| `giulia/ue/` | UE deployment: positions, indoor flag, velocities |
+| `giulia/antenna/` | antenna patterns, arrays, steering vectors |
+| `giulia/channel/` | propagation and channel models, optional Sionna channel, precoded channels |
+| `giulia/rrc/` | resources, MCS, beam codebooks, cell selection, RRC layer, carrier shutdown, cell pairing |
+| `giulia/mac/` | scheduling, PRB requirements, best serving beam |
+| `giulia/phy/` | BLER-against-SINR tables, mutual information (MIESM) |
+| `giulia/kpis/` | noise, RSS, RSRP, SINR, throughput, power consumption |
+| `giulia/event_driven/` | the event-driven engine |
+| `giulia/mobility/` | UE mobility models |
+| `giulia/presets/` | the two presets |
+| `giulia/inputs/` | configuration loader and entry-point dispatch |
+| `giulia/outputs/` | SaveAble registry, collection and export, monitor, output reader |
+| `giulia/config/` | the in-memory simulation configuration |
+
+Around the package, `main.py` starts a run, `examples/` holds the entry points, `dedalo/` the configuration interface,
+`scripts/` the installer and helpers, `tests/` the regression and unit tests, and `shadowing/` the shadowing maps.

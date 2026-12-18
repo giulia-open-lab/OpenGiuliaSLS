@@ -1,0 +1,8 @@
+---
+/* The home page (src/pages/index.astro) draws its own opening, so Starlight's hero renders nothing there;
+   every other page that has one, such as the 404 page, keeps the default. */
+import Default from '@astrojs/starlight/components/Hero.astro';
+const isHome = Astro.url.pathname.replace(/\/$/, '') === import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+{!isHome && <Default />}

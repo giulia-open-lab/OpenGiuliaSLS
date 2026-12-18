@@ -1,0 +1,94 @@
+---
+title: First simulation
+description: 'Run the reference ITU-R M.2135 UMa scenario, see what Giulia prints and writes, then the heavier 4G/5G multilayer configuration.'
+---
+
+import { FileTree } from '@astrojs/starlight/components';
+
+From the repository root, with the environment active, run the commented template configuration: an ITU-R M.2135
+urban-macro network of 19 sites and 57 cells, 570 UEs placed uniformly, two episodes of one step each.
+
+```shell
+python main.py config.example.yml
+```
+
+It takes 11 to 14 s on an RTX 6000 Ada. With the template's `log_level: 0`, the most verbose, every module prints its
+time; between those lines you will see:
+
+```text
+ INFO  (the Giulia banner)
+ WARN  Logging level is set to LogLevel.VERBOSE
+ DEBU  Giulia running device: cuda
+       Simulation: Scenario_model = ITU_R_M2135_UMa, UE_distribution = uniform
+       Presents:   GiuliaStd
+ INFO  Episode = 0, Step = 0
+ INFO  Episode = 1, Step = 0
+ DEBU  Export in NPZ? yes
+ DEBU  Export in Parquet? yes
+Cell_Selection_SSB.best_serving_cell_ID_per_ue: [ 0 10  3  0  0 54 50 10 18  0  1 17 ...
+Last best serving cell ID per UE: [ 0 10  3  0  0 54 50 10 18  0  1 17 ...
+Final KPI snapshot: [ 0 10  3  0  0 54 50 10 18  0  1 17 ...
+```
+
+The arrays at the end are the live [monitor](/reference/output/#the-monitor) that `main.py` starts: it prints the
+serving cell of each UE every second, `None` until the first step has run. Set `log_level` to 2 for a quieter log.
+
+## What it wrote
+
+<FileTree>
+- outputs/
+  - gof/
+    - ITU_R_M2135_UMa_uniform_ue_kpi.parquet one row per UE, episode and step
+    - ITU_R_M2135_UMa_uniform_ue_kpi.schema.md its columns and types
+    - ITU_R_M2135_UMa_uniform_cell_kpi.parquet one row per cell
+    - ITU_R_M2135_UMa_uniform_ru_kpi.parquet one row per radio unit
+    - ITU_R_M2135_UMa_uniform_bbu_kpi.parquet one row per baseband unit
+    - ITU_R_M2135_UMa_uniform_ssbBeam_kpi.parquet
+    - ITU_R_M2135_UMa_uniform_csiRsBeam_kpi.parquet
+    - ITU_R_M2135_UMa_uniform_crsBeam_kpi.parquet
+    - …and a `.schema.md` next to each dataset
+  - results/
+    - ITU_R_M2135_UMa_uniform/
+      - results-raw.npz the legacy archive of core KPIs
+</FileTree>
+
+Fifteen files, 2.8 MB. The prefix is the project name, scenario plus UE distribution, so a second run of the same
+configuration replaces the first. Read a dataset back with pandas:
+
+```python
+>>> import pandas as pd
+>>> ue = pd.read_parquet("outputs/gof/ITU_R_M2135_UMa_uniform_ue_kpi.parquet",
+...                      columns=["episode_idx", "ue_id", "Rate_based_on_eff_CSI_RS_SINR.ue_throughput_Mbps"])
+>>> ue.groupby("episode_idx")["Rate_based_on_eff_CSI_RS_SINR.ue_throughput_Mbps"].mean().round(2)
+episode_idx
+0    7.70
+1    7.82
+Name: Rate_based_on_eff_CSI_RS_SINR.ue_throughput_Mbps, dtype: float64
+```
+
+[Output and SaveAble](/reference/output/#reading-results) shows every way of reading results, and
+[Choose and read outputs](/examples/read-results/) walks through one.
+
+## The shipped configuration
+
+Without an argument, `main.py` reads `config.yml`, which the repository ships set to the heavier 3GPP TR 38.901 4G/5G
+multilayer scenario: a 4G layer of 57 cells on sites 500 m apart and a 5G layer of 57 cells on sites 200 m apart,
+with explicit precoding over 8- and 32-element arrays.
+
+```shell
+python main.py
+```
+
+The first run took 94 s here, with 9.1 GB of RAM at the peak. Of that, 74 s were the cell pairing between the 4G and
+5G layers, computed once and cached in `data/pairing_sym_results/`; the next run took 20 s. It wrote 45 files, 909 MB.
+
+## When something is off
+
+- **A boolean seems ignored.** Entries such as `plots: false` are read as text, and any non-empty text is true. Leave
+  an entry empty for its default; see [Configuration](/reference/configuration/#args-the-experiment).
+- **You want the CPU.** `enable_GPU: false` does not do it, for the same reason. Start Giulia with
+  `CUDA_VISIBLE_DEVICES=""` instead.
+- **Another entry point.** Only `run.example: EV` runs through `main.py`; the other names stop with
+  `ModuleNotFoundError`.
+
+Next, the [examples](/examples/).

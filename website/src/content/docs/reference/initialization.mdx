@@ -1,0 +1,190 @@
+---
+title: Initialization
+description: 'What the Giulia constructor builds once per run: the configuration, the network table and its derived structures, and the reference data.'
+---
+
+import InitDiagram from '../../../components/figures/arch/InitDiagram.astro';
+
+Initialization separates what stays fixed during a run from what evolves with it. A base-station site, the
+geometry and orientation of an antenna array, the carrier of a cell: built once and never recomputed. Beam
+selection, antenna activation, anything that depends on UE positions, channel realizations, traffic or RRM
+decisions is left to [processing](/reference/processing/). Skipping recomputation saves both time and memory,
+most of all in long or repeated simulations.
+
+## The constructor
+
+Giulia is written in Python, and initialization is the constructor of the `Giulia` class. The two presets are two
+implementations of that class, in `giulia/presets/g_standard_preset.py` and
+`giulia/presets/g_multi_frequency_layer_preset.py`, with the same arguments and methods. The entry point picks one
+by name:
+
+```python title="examples/giulia_EV.py"
+def get_giulia_class(preset: str):
+    if preset == "GiuliaMfl":
+        from giulia.presets.g_multi_frequency_layer_preset import Giulia
+    elif preset == "GiuliaStd":
+        from giulia.presets.g_standard_preset import Giulia
+    else:
+        raise ValueError(f"Invalid preset '{preset}'. Choose 'GiuliaMfl' or 'GiuliaStd'.")
+    return Giulia
+
+Giulia = get_giulia_class("GiuliaStd")
+g = Giulia("GiuliaStd", "ITU_R_M2135_UMa")  # every other argument has a default
+```
+
+Only the preset is required. The arguments describe the scenario (layout and propagation models), the UE
+population (region, distribution, mobility) and the execution:
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `preset` | — | `GiuliaStd` or `GiuliaMfl` |
+| `scenario_playground_model` | `ITU_R_M2135_UMa` | the scenario: layout and per-cell propagation models; see [Models](/reference/models/) |
+| `ue_playground_model` | `None` | region for the UEs; `None` takes the scenario's own |
+| `ue_distribution` | `uniform` | grid, uniform or inhomogeneous, with or without hotspots |
+| `ue_mobility` | `None` | `None` keeps UEs static |
+| `link_direction` | `downlink` | downlink, uplink or both |
+| `wraparound` | `None` | wraps the topology to remove edge effects; `None` follows the scenario |
+| `save_results` | `0` | stored in the configuration |
+| `plots` | `0` | diagnostic plot data |
+| `number_of_episods` | `0` | independent network realizations (the spelling is the code's) |
+| `regression` | `0` | regression-test mode flag |
+| `enable_GPU` | `True` | use a compatible GPU when present |
+| `project_name` | `None` | prefix of the outputs; `None` derives it from scenario and distribution |
+| `enable_saveable` | `True` | the [SaveAble](/reference/output/) registration of the modules |
+
+Before building anything the constructor resolves the configuration: unspecified arguments take the values the
+scenario implies (the UE region of the scenario, a raised UE height for aerial scenarios), optional packages are
+probed so the Sionna channel is enabled only when Sionna is installed, and auxiliary data files are checked. If a
+cell asks for a propagation model that cannot be provided, the run stops with an explicit message.
+
+Giulia runs on PyTorch. The constructor uses a compatible GPU unless told not to and falls back to the CPU otherwise,
+and hands the device to the modules that do the heavy arithmetic, the channel and SINR chains.
+
+## What gets built
+
+<InitDiagram />
+
+Most blocks follow one pattern: a class is instantiated, stored on the `Giulia` object, and its `process()` method
+runs at once, so the next block can use its output. The calls to `process()` are written in the preset itself, not
+hidden in the modules: the order stays visible in one place.
+
+```python title="giulia/presets/g_standard_preset.py (excerpt)"
+# The playground, then the network deployment, then the cell pairing
+self.site_deployment_obj = sites.Site_siteDeployment(
+    self.simulation_config_obj.wraparound,
+    self.simulation_config_obj.scenario_playground_model)
+self.site_deployment_obj.process()
+
+self.network_deployment_obj = bs_deployments.Network(
+    self.simulation_config_obj, self.site_deployment_obj, self.ue_hotspot_deployment_obj)
+self.network_deployment_obj.process()
+
+self.pairing_cell_obj = cell_pairing.PairingCell(
+    self.simulation_config_obj, self.site_deployment_obj, self.ue_playground_deployment_obj,
+    self.ue_hotspot_deployment_obj, self.network_deployment_obj,
+    pairing_model_type="adjacency_neighbouring_matrix_cellLevel_FallBack_PerLayer")
+self.pairing_cell_obj.process()
+```
+
+| Block | Class | Attribute |
+| --- | --- | --- |
+| Simulation configuration | `sim_config.Simulation_Config` | `simulation_config_obj` |
+| Playground | `sites.Site_siteDeployment` | `site_deployment_obj` |
+| Playground | `sites.Site_uePlaygroundDeployment` | `ue_playground_deployment_obj` |
+| Playground | `hotspots.Hotspot` | `ue_hotspot_deployment_obj` |
+| Network deployment | `bs_deployments.Network` | `network_deployment_obj` |
+| Cell pairing | `cell_pairing.PairingCell` | `pairing_cell_obj` |
+| BS antenna array | `antenna_arrays.Antenna_Array_BS` | `cell_antenna_array_structure_obj` |
+| SSB configuration | `beam_configs.Beam_Conf_SSB` | `cell_SSB_conf_obj` |
+| CSI-RS configuration | `beam_configs.Beam_Conf_CSI_RS` | `cell_CSI_RS_conf_obj` |
+| Power consumption | `power_consumptions.Power_Consumption` | `power_consumption_obj` |
+| Cell reselection | `cell_re_selections.Cell_Re_Selection_Conf` | `cell_re_selection_conf_obj` |
+| Radio resources | `time_frequency_resources.Time_Frequency_Resources` | `time_frequency_resource_obj` |
+| MCS resources | `mcs_resources.MCS_Resource` | `mcs_resource_obj` |
+| Link abstraction | `lut_bler_vs_sinrs.Lut_Bler_Vs_Sinr` | `bler_vs_sinrs_lut_obj` |
+| Mutual information (MIESM only) | `mutual_informations.Mutual_Information` | `mi_obj` |
+| Shadowing map | `shadowing_maps.Shadowing_Map` | `shadowing_map_cell_obj` |
+
+A module is a class with two methods: the constructor stores references and settings, `process()` computes.
+During initialization `process()` runs immediately; during processing the same method is registered with the
+event-driven engine instead. A `rescheduling_us` of `-1` means "run once".
+
+```python
+class Network:
+    def __init__(self, simulation_config_obj, site_deployment_obj, ue_hotspot_deployment_obj):
+        ...
+
+    def process(self, rescheduling_us=-1):
+        ...
+```
+
+## One configuration object
+
+The first object the constructor creates is the simulation configuration, `Simulation_Config`, stored as
+`self.simulation_config_obj` and passed to almost every module. A module never decides how the simulation is
+configured, only how it behaves given that configuration, and the whole experiment sits in one inspectable object,
+which matters for reproducibility and for optimizers that adjust it. It holds five families of settings:
+
+1. **Scenario and network**: the arguments above, from which the deployment is built.
+2. **UE population**: a density of UEs per cell, plus aerial UEs and the share in hotspots when needed. A density,
+   not an absolute count, keeps the offered load comparable across deployments of different size.
+3. **Modelling options**: the models in use, such as the SINR mapping (currently MIESM) and the channel back end.
+4. **Randomness**: a single seed read by every stochastic module (UE placement, LoS state, penetration loss, fast
+   fading) and by the numerical and channel libraries. The same seed gives the same network; each episode increments
+   it. A flag can turn the stochastic parts off for debugging and regression tests.
+5. **Execution control**: GPU use, outputs, project name, number of episodes, and the cadence of every operation
+   (see [Processing and events](/reference/processing/)).
+
+## The network table
+
+The network deployment describes the network as a table of engineered parameters, the `df_ep` dataframe: one row per
+cell, 96 fields per row, close to the engineering databases operators keep. That makes real network configurations
+importable, which is how the data-driven scenarios work, and keeps results interpretable in operational terms. Every
+module that needs a network parameter reads it here, so a new field reaches the whole chain at once.
+
+| Group | Fields (examples) |
+| --- | --- |
+| Identity and hierarchy | `ID`, `name`, `PCI`, `site_ID`, `radio_unit_ID`, `radio_unit_type`, `bbu_ID`, `bbu_type` |
+| Role and pairing | `cell_role`, `paired_cell` |
+| Position and mobility | `position_x_m`, `position_y_m`, `position_z_m`, `indoor`, `velocity_kmh`, `mobility_model` |
+| Radio access technology | `RAT`, `fdd_tdd_ind`, `subframe_assignment`, `FR`, `subcarriers_per_PRB`, `ofdm_symbols_in_slot` |
+| Carrier configuration | `dl_carrier_frequency_GHz`, `dl_bandwidth_MHz`, `dl_PRBs_available`, `dl_subcarrier_spacing_kHz`, and the `ul_` counterparts |
+| Transmission power | `BS_tx_power_max_dBm`, `TX_number`, `RX_number`, `CRS_ports`, `CRS_power_boosting_Pb` |
+| Antenna pattern | `antenna_pattern_model`, `antenna_config_max_gain_dBi`, bearing, downtilt |
+| Array geometry | panels, elements and polarizations (`antenna_config_M`, `_N`, `_P`), element spacings |
+| Beam configuration | `SSB_precoder`, `SSB_number_of_beams`, pointing directions, and the `CSI_RS_` counterparts |
+| Propagation models | `BS_propagation_model`, `BS_fast_channel_model` |
+| Scheduling | `BS_scheduling_model` |
+| Energy features | `radio_enable_carrier_shutdown`, `radio_unit_initial_status` |
+
+Cells belong to sites, the places where antennas are installed; each is driven by a radio unit, which carries its
+carrier, and processed by a baseband unit. The distinction is not cosmetic: energy is consumed by equipment, so the
+power models work per radio and baseband unit, and a carrier shutdown means something only because the table says
+which radio unit carries which cell.
+
+Because every field is per cell, a deployment need not be homogeneous: technology, carrier, antennas and even the
+propagation and fast-channel models can differ from cell to cell. That is how 4G, 5G and 6G layers coexist in one
+simulation, co-located or not, and it is the table GiuliaMfl splits by carrier frequency.
+
+On top of the physical description the constructor assigns roles. The lowest downlink frequency present becomes the
+**coverage** layer and every higher one **capacity**: in the 4G/5G multilayer scenario, the 57 cells at 2.0 GHz are
+coverage and the 57 at 3.5 GHz capacity; in a single-carrier scenario every cell is coverage. RRM uses the roles: a
+capacity cell may switch off when its traffic can go elsewhere, a coverage cell keeps the service alive. With the
+[pairing](/reference/energy-efficiency/#cell-pairing), they are the static structure the energy-saving mechanisms work on.
+
+Each scenario has its own builder, which encodes the standardized layout: sites, sectors, antenna heights and
+orientations, carriers and propagation models. The assembled table is then checked for consistency, because an error
+found at construction is far easier to trace than one found mid-run.
+
+## Two kinds of static content
+
+The blocks above hold two different things. The **network description**, the table and everything derived from it
+(playground, arrays, codebooks, resources, relations between cells), is specific to the scenario and built from the
+configuration. The **reference data**, modulation and coding schemes, BLER-against-SINR curves, mutual-information
+tables and spatially correlated shadowing maps, is loaded from precomputed datasets.
+
+They are static for different reasons. The network is static by assumption: the deployment is not expected to change
+during a run. The reference data is static by construction: it describes the physical layer, whatever the scenario.
+Loading it once is the abstraction that lets a system-level simulator evaluate links without simulating the physical
+layer, and the shadowing maps must keep their spatial correlation across the whole playground, which would be
+expensive to regenerate for each realization.

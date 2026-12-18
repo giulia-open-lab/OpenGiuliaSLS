@@ -1,0 +1,86 @@
+---
+/* The frame of a block diagram: the SVG (slot), an optional storyboard with its controls,
+   the caption and a text description that stands in for the picture. */
+import type { Beat, StoryState } from '../../lib/storyboard';
+
+interface Props {
+	title: string;
+	sub?: string;
+	width: number;
+	height: number;
+	label: string; // accessible summary of the picture
+	story?: Beat[];
+	initial?: Partial<StoryState>;
+	steps?: { step: number; label: string }[];
+	describe?: string[]; // the diagram in words, when there is no story
+	wide?: boolean;
+}
+
+const { title, sub, width, height, label, story, initial, steps, describe, wide = false } = Astro.props;
+const state: StoryState = { load: {}, off: {}, active: [], note: {}, ...initial };
+const words = describe ?? story?.map((b) => b.cap) ?? [];
+---
+
+<figure class:list={['g-fig', 'g-diagram', { 'is-wide': wide }]} data-g-diagram>
+	<div class="g-fig-head">
+		<div>
+			<p class="g-fig-title">{title}</p>
+			{sub && <p class="g-fig-sub">{sub}</p>}
+		</div>
+	</div>
+	<div class="g-diagram-scroll">
+		<svg class="g-diagram-svg" viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={label}>
+			<slot />
+		</svg>
+	</div>
+	{
+		story && (
+			<div class="g-story-bar">
+				<button type="button" class="g-play" aria-label="Pause the animation">
+					<svg viewBox="0 0 14 14" aria-hidden="true">
+						<path d="M2 1h3.5v12H2zm6.5 0H12v12H8.5z" />
+					</svg>
+				</button>
+				{steps && (
+					<div class="g-steps" role="group" aria-label="Steps">
+						{steps.map((s) => (
+							<button type="button" class="g-step" data-step={s.step} aria-current="false">
+								<b>{s.step}</b>
+								{s.label}
+							</button>
+						))}
+					</div>
+				)}
+				<p class="g-narr" aria-live="polite" />
+			</div>
+		)
+	}
+	<figcaption><slot name="caption" /></figcaption>
+	{
+		words.length > 0 && (
+			<details class="g-table-toggle">
+				<summary>{story ? 'The steps in words' : 'The diagram in words'}</summary>
+				<ol>
+					{words.map((w) => (
+						<li>{w}</li>
+					))}
+				</ol>
+			</details>
+		)
+	}
+	{story && <script type="application/json" data-story set:html={JSON.stringify({ story, initial: state })} />}
+</figure>
+
+<script>
+	import { mountRelations } from '../../lib/relations';
+	import { mountStory } from '../../lib/storyboard';
+	for (const fig of document.querySelectorAll<HTMLElement>('[data-g-diagram]:not([data-mounted])')) {
+		fig.dataset.mounted = '';
+		mountRelations(fig);
+		const data = fig.querySelector('script[data-story]');
+		if (data) {
+			const { story, initial } = JSON.parse(data.textContent!);
+			mountStory(fig, story, initial);
+		}
+	}
+</script>

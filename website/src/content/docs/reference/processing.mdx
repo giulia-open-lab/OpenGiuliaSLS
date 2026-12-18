@@ -1,0 +1,141 @@
+---
+title: Processing and events
+description: 'How Giulia runs episodes and steps: configure(), run_simulation(), the event-driven engine and its rescheduling rule.'
+---
+
+import EventDiagram from '../../../components/figures/arch/EventDiagram.astro';
+
+Processing is the dynamic half of Giulia. It evaluates everything that depends on the current network realization
+and, in time-domain simulations, on how the network evolves: UE positions, and with them distances and angles,
+propagation, measurements, resource allocation and performance. It works on top of the static state that
+[initialization](/reference/initialization/) left on the `Giulia` object, without recomputing it.
+
+## Episodes and steps
+
+Two public methods split the work:
+
+- `configure(snapshot_index, max_time_us)` prepares an episode: it creates the event-driven engine, generates the UE
+  realization, builds the dynamic modules and registers their operations as events. It does **not** run the chain;
+  it only declares what runs and when it first runs.
+- `run_simulation(step_index, decision_making_interval_us)` advances the simulation: the engine processes the
+  registered events in time order until the requested simulated time has passed, then the results are collected.
+
+`reset()` calls `configure()` again. Both presets expose the same three methods with the same arguments.
+
+```python
+max_simulation_time_us = 3e6       # simulated time per episode
+decision_making_interval_us = 1e6  # one step
+number_of_steps = int(max_simulation_time_us / decision_making_interval_us)
+
+for episode_index in range(number_of_episodes):
+    g.configure(episode_index, max_simulation_time_us)   # new UE realization, seed + 1
+    for step_index in range(number_of_steps):
+        g.run_simulation(step_index, decision_making_interval_us)
+    outputs_obj.save_episode_performance(episode_index, g)
+```
+
+An **episode** is an independent network realization: `configure()` rebuilds the dynamic state and increments the
+random seed, so consecutive episodes are statistically independent while sharing the same static deployment. A
+**step** advances simulated time by one `decision_making_interval_us` and hands control back to the caller. That
+interval is the granularity at which an external program can observe the network and act on it, which is where the
+[RRM functions](/reference/energy-efficiency/) and [Dedalo](/reference/dedalo/) come in.
+
+## The rescheduling rule
+
+<EventDiagram />
+
+During `configure()` each module is built exactly as during initialization, from the objects it depends on, both
+static ones like `self.network_deployment_obj` and dynamic ones like `self.ue_deployment_obj`. But instead of calling
+`process()`, the preset registers it:
+
+```python title="giulia/presets/g_standard_preset.py (excerpt)"
+scheduling_info: dict = self.simulation_config_obj.event_scheduling_info
+
+self.path_loss_ue_to_cell_obj = path_losses.Path_Loss(
+    self.simulation_config_obj, self.network_deployment_obj, self.ue_deployment_obj,
+    self.distance_angles_ue_to_cell_obj, self.LOS_probability_ue_to_cell_obj)
+self.eventDriven_obj.add_event(
+    0,                                      # first execution, from now (µs)
+    self.path_loss_ue_to_cell_obj,          # the object
+    'process',                              # the method to call
+    scheduling_info["path_loss_ue_to_cell_obj"])  # passed to it: the rescheduling interval
+```
+
+One parameter controls the timing of every operation: `rescheduling_us`, in microseconds. When an event runs, the
+method returns it to the engine. A positive value runs the event again after that much simulated time; `-1` removes
+it from the queue, so it ran once. Events due at the same time run in the order they were registered.
+
+The intervals of every operation are collected in one dictionary of the simulation configuration,
+`event_scheduling_info`. An entry maps an object name to its interval, or to a nested dictionary when several methods
+of the same object are separate events:
+
+```python
+event_scheduling_info = {
+    "ue_deployment_obj": self.dflt_rescheduling_UE_deployment_us,
+    "distance_angles_ue_to_cell_obj": self.dflt_rescheduling_us,
+    "path_loss_ue_to_cell_obj": self.dflt_rescheduling_us,
+    "best_serving_cell_ID_per_ue_based_on_SSB_obj": {
+        "process": self.dflt_rescheduling_us,
+        "calculate_server_stats": self.dflt_rescheduling_us,
+    },
+    "base_stations_obj": {
+        "process": self.dflt_rescheduling_us,
+        "mac": self.dflt_rescheduling_us,
+        "carrier_shutdown": self.dflt_rescheduling_us,
+    },
+    # ...
+}
+```
+
+The default interval, `dflt_rescheduling_us`, is 10⁶ µs, one second of simulated time: the whole chain runs once
+per step. Different values are how functions are made to evolve on different timescales without editing the preset.
+
+## The base-station protocol stack
+
+`BaseStations` creates one `BaseStation` per cell, each with its own protocol layers: the MAC layer runs the
+frequency-domain scheduler and the RRC layer holds the radio-unit state and the signalling with paired cells. These
+operations are defined per cell, so the object registers one event per cell:
+
+```python title="giulia/bs/base_stations.py (excerpt)"
+def initialize_eventDriven_layers_MAC_layers(self, eventDriven_obj, timing_from_now_us):
+    for _, bs_obj in enumerate(self.base_stations):
+        eventDriven_obj.add_event(0, bs_obj.mac_layer, '_run', bs_obj.mac_layer.rescheduling_us)
+```
+
+RRC events are registered the same way, but only for cells whose configuration enables the function, such as
+carrier shutdown. Power consumption is the opposite: one network-level event, because it needs the allocation of
+every MAC layer and can run only once all cells are scheduled.
+
+## The two presets, step by step
+
+Both presets register essentially the same modules, in a different order. GiuliaStd generates the full channel,
+fast fading included, for every UE–cell pair before measuring and associating, which keeps every relation across
+layers at the cost of holding per-PRB quantities for all cells. GiuliaMfl first computes the long-term quantities,
+the LoS channel, the SSB precoded channel and the SSB RSRP without fast fading, and associates the UEs on them.
+`update_ue_carrier_info()` then hands each frequency layer the UEs its cells serve, and the per-PRB work, fast fading,
+composite and precoded channels, RSS, RSRP, SINR and throughput, runs layer by layer on those UEs only. The
+[Architecture](/reference/architecture/#presets) page draws the two orders side by side.
+
+## Collecting the results
+
+The last object `configure()` creates, `Performance`, is the bridge to the output framework, and it is not an event.
+`run_simulation()` calls it explicitly once the engine has finished the step, so variables are always read on a
+consistent state:
+
+```python title="giulia/presets/g_standard_preset.py (excerpt)"
+def run_simulation(self, step_index, decision_making_interval_us):
+    self.eventDriven_obj.run(step_index, decision_making_interval_us)
+    self.performance_obj.process()
+    return self.performance_obj.r_e_ue_throughput_based_on_eff_CSI_RS_SINR_per_PRB_Mbps
+```
+
+The values accumulate over the steps and are exported at the end through [SaveAble](/reference/output/).
+`run_simulation()` also returns the UE throughput in Mbps, a direct feedback signal for an optimizer that does not need
+the whole output. The array accumulates the episode: 570 values after the first step of a 570-UE network, 1,140 after
+the second, so the current step is its last 570 entries ([example](/examples/direct-loop/)).
+
+:::note[Memory between episodes]
+Each episode regenerates every dynamic quantity, which in large deployments can be big. `configure()` therefore frees
+unreferenced CPU and GPU memory at its end, before the new episode starts, instead of waiting for the garbage
+collector: a small detail that matters when thousands of evaluations run back to back.
+:::

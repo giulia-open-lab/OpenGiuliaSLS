@@ -1,0 +1,98 @@
+---
+/* The frame every chart shares: title, controls, legend, plot, takeaway, caption and the data table.
+   The engine draws the plot from the JSON spec; the table is the chart's text alternative. */
+import type { ChartSpec } from '../../lib/charts/types';
+
+interface LegendItem {
+	cls: 's1' | 's2' | 'base' | 'base-2' | 'ink';
+	label: string;
+	key?: 'swatch' | 'line' | 'dashed' | 'hatch';
+}
+interface Control {
+	name: string;
+	label: string;
+	options: { value: string; label: string }[];
+	initial: string;
+}
+interface Props {
+	spec: ChartSpec;
+	title: string;
+	sub?: string;
+	legend?: LegendItem[];
+	controls?: Control[];
+	table: { head: string[]; rows: (string | number)[][] };
+	wide?: boolean;
+	take?: boolean;
+}
+
+const { spec, title, sub, legend, controls, table, wide = false, take = false } = Astro.props;
+const color = (cls: string) => `var(--g-${cls})`;
+---
+
+<figure class:list={['g-fig', { 'is-wide': wide }]} data-g-chart data-view-order={controls?.map((c) => c.name).join(',')}>
+	<div class="g-fig-head">
+		<div>
+			<p class="g-fig-title">{title}</p>
+			{sub && <p class="g-fig-sub">{sub}</p>}
+		</div>
+		{
+			controls && (
+				<div class="g-controls">
+					{controls.map((c) => (
+						<div class="g-seg" role="group" aria-label={c.label}>
+							{c.options.map((o) => (
+								<button type="button" data-control={c.name} data-value={o.value} aria-pressed={String(o.value === c.initial)}>
+									{o.label}
+								</button>
+							))}
+						</div>
+					))}
+				</div>
+			)
+		}
+	</div>
+	{
+		legend && (
+			<ul class="g-legend">
+				{legend.map((item) => (
+					<li>
+						<span
+							class:list={['g-key', { line: item.key === 'line', 'dashed-line': item.key === 'dashed', hatched: item.key === 'hatch' }]}
+							style={item.key === 'line' || item.key === 'dashed' ? `border-color:${color(item.cls)}` : `background-color:${color(item.cls)}`}
+						/>
+						{item.label}
+					</li>
+				))}
+			</ul>
+		)
+	}
+	<div class="g-plot is-pending">
+		<svg viewBox={`0 0 ${spec.width} ${spec.height}`} width={spec.width} height={spec.height} role="img" aria-label={spec.label}></svg>
+		<div class="g-tip" aria-hidden="true"></div>
+	</div>
+	{take && <p class="g-take" aria-live="polite"></p>}
+	<figcaption><slot /></figcaption>
+	<details class="g-table-toggle">
+		<summary>Data table</summary>
+		<table>
+			<thead>
+				<tr>{table.head.map((h) => <th scope="col">{h}</th>)}</tr>
+			</thead>
+			<tbody>
+				{
+					table.rows.map((row) => (
+						<tr>
+							{row.map((cell, i) => (i === 0 ? <th scope="row">{cell}</th> : <td>{cell}</td>))}
+						</tr>
+					))
+				}
+			</tbody>
+		</table>
+	</details>
+	<script type="application/json" set:html={JSON.stringify(spec)} />
+</figure>
+
+<script>
+	import { mountCharts } from '../../lib/charts/mount';
+	mountCharts();
+</script>

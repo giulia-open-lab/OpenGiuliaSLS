@@ -1,0 +1,52 @@
+---
+title: Run the tests
+description: 'The unit tests, the Saveable pipeline tests and the regression suite: what each needs and what it reports.'
+sidebar:
+  order: 7
+---
+
+The unit tests need no data and finish in well under a second:
+
+```shell
+python -m unittest tests.unit_tests tests.test_saveable_registry
+```
+
+```text
+.................
+----------------------------------------------------------------------
+Ran 17 tests in 0.025s
+
+OK
+```
+
+They cover the logger, the Parquet comparison helpers and the SaveAble registry under threading. Two slower suites run
+real minimal simulations and check what SaveAble writes, the export files and their columns, the `fields` filter,
+parallel runs, the monitor and the catalog generator:
+
+```shell
+python -m unittest tests.test_saveable_pipeline               # 37 tests, 26 s here
+python -m unittest tests.test_saveable_pipeline_concurrency   # 35 tests, about 4 minutes
+```
+
+Both end with `OK`; the first reports two expected failures, known defects pinned on purpose so that a fix shows up.
+
+## The regression suite
+
+`tests/run_tests.py` runs scenarios with fixed seeds and compares every numeric KPI with reference files in
+`tests/references/`, within an absolute tolerance of 0.1. Each scenario runs once per preset, reported as `<name>` and
+`<name>_mfl`, and every run writes an HTML report to `outputs/test_reports/`.
+
+```shell
+python tests/run_tests.py --list                      # the scenarios
+python tests/run_tests.py ITU_R_M2135_UMa_uniform     # one scenario
+```
+
+The runner needs `rich`, which `environment.yml` does not include: `pip install rich` first if you built the
+environment from it.
+
+:::caution[The references do not match the current entry point]
+Run on a fresh clone, `ITU_R_M2135_UMa_uniform` fails for both presets with `nan` for every KPI. The reference files
+hold three steps per episode, 3,420 UE rows, while the reference entry point now runs one step per episode and writes
+1,140, so the rows cannot be compared. Regenerating the references with `--generate` would make the comparison pass,
+but only after checking that the current behaviour is the intended one.
+:::

@@ -1,0 +1,104 @@
+---
+title: Install Giulia
+description: 'What Giulia needs, how to clone it with its shadowing maps, and the two ways to build its Python environment.'
+---
+
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Giulia runs on Linux with Conda, and wants an NVIDIA GPU: it can fall back to the CPU, but its channel and link-level
+stages are written for GPU acceleration. Everything on this page was run from scratch on Ubuntu with an RTX 6000 Ada;
+the times are from that machine.
+
+## What you need
+
+- **Linux** with a bash-compatible shell.
+- **An NVIDIA GPU** with a driver for CUDA 13.0 or newer, strongly recommended.
+- **Conda**, Miniconda or Anaconda, on the `PATH`.
+- **Git with Git LFS**. The shadowing maps and test references come through LFS.
+- **About 7 GB of disk** for the clone, plus several GB for the environment.
+- **Internet access** for the clone and the packages.
+
+## Install
+
+<Steps>
+
+1. **Clone the repository.** Install Git LFS first, once per machine, so the clone downloads the shadowing maps
+   instead of placeholders:
+
+   ```shell
+   git lfs install
+   git clone https://github.com/giulia-open-lab/OpenGiuliaSLS.git
+   cd OpenGiuliaSLS
+   ```
+
+   The clone took 64 s and 6.6 GB here: the 14 shadowing maps (2.7 GB) and the 238 regression references (665 MB)
+   arrive with it. To skip the references until you need them:
+
+   ```shell
+   GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/giulia-open-lab/OpenGiuliaSLS.git
+   cd OpenGiuliaSLS
+   git lfs pull --include="shadowing/*"
+   ```
+
+   That gave 5.4 GB in 61 s. Without Git LFS the `.mat` files are small pointer files, which the simulator cannot load.
+
+2. **Create the environment.** Two ways work; the first reproduces the validated environment exactly.
+
+   <Tabs>
+   <TabItem label="environment.yml">
+
+   ```shell
+   conda env create -f environment.yml
+   conda activate giulia
+   ```
+
+   This creates an environment named `giulia` with Python 3.11.15, Sionna 2.0.1 and PyTorch 2.13.0 with its CUDA 13.0
+   runtime; add `-n <name>` to choose another name. It took about three minutes here. The snapshot does not include
+   `rich`, which the regression-test runner needs: `pip install rich` adds it.
+
+   </TabItem>
+   <TabItem label="installer.sh">
+
+   ```shell
+   bash scripts/installer.sh --install-requirements --install-dev-requirements \
+     --env-name giulia --no-shadowing-download
+   conda activate giulia
+   ```
+
+   The script creates the environment with Python 3.11 and asks once, `Proceed ([y]/n)?`. It installs the pinned
+   scientific stack and Sionna 2.0.1, which brings in the newest PyTorch it accepts: 2.16.0 with CUDA 13.2 when this page
+   was written, not the 2.13.0 of the validated environment. It then empties the pip cache and runs `conda clean --all`.
+   `--no-shadowing-download` is there because the maps already came with the clone.
+
+   </TabItem>
+   </Tabs>
+
+   Do not install PyTorch separately: Sionna resolves its own build, and another one would replace it.
+
+3. **Check the GPU.** A short training loop reports the device it used:
+
+   ```shell
+   python scripts/test_GPU_SimpleTrainNN_Torch.py
+   ```
+
+   ```text
+   Using device: cuda
+   cuda Epoch [1000/10000], Loss: 0.0072
+   ...
+   cuda Epoch [10000/10000], Loss: 0.0000
+
+   Program Terminated.
+   cuda Total Time 4.3130
+   ```
+
+   The script exits with status 1 when it ran on the GPU, by design. If it says `cpu`, PyTorch does not see your GPU.
+
+</Steps>
+
+Ready: run your [first simulation](/start/first-simulation/).
+
+:::note[Docker and pip]
+The repository has a `Dockerfile` and a `pyproject.toml`, but neither works as shipped: the Dockerfile copies an
+`env/environment.yml` that is not in the repository, and `pip install .` stops because setuptools finds several
+top-level folders and no package list. See [Capabilities and limitations](/capabilities/#installation).
+:::

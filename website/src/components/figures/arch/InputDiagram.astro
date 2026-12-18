@@ -1,0 +1,70 @@
+---
+/* How the three blocks of config.yml reach the components that use them. */
+import Diagram from '../../diagram/Diagram.astro';
+import DNode from '../../diagram/DNode.astro';
+import DEdge from '../../diagram/DEdge.astro';
+import { edge, type Box } from '../../../lib/diagram';
+
+const W = 880, H = 360;
+const b = (x: number, y: number, w: number, h = 56): Box => ({ x, y, w, h });
+const N = {
+	args: b(40, 70, 150), run: b(40, 150, 150), output: b(40, 230, 150),
+	load: b(250, 110, 170, 62), dispatch: b(250, 200, 170, 62),
+	ep: b(480, 150, 170, 62),
+	giulia: b(700, 90, 156, 62), export: b(700, 220, 156, 62),
+};
+const e = {
+	al: edge(N.args, N.load, 'r', 'l', { shiftB: -14 }), rl: edge(N.run, N.load, 'r', 'l', { shiftB: 2 }), ol: edge(N.output, N.load, 'r', 'l', { shiftB: 18 }),
+	ld: edge(N.load, N.dispatch, 'b', 't'),
+	de: edge(N.dispatch, N.ep, 'r', 'l', { shiftA: 0, shiftB: 14 }),
+	eg: edge(N.ep, N.giulia, 'r', 'l', { shiftA: -14 }),
+	ex: edge(N.ep, N.export, 'r', 'l', { shiftA: 14 }),
+};
+const story = [
+	{ step: 1, dur: 3000, cap: 'main.py loads config.yml, or the file given as its first argument.', ev: [[0, 'active', ['args', 'run', 'output']], [500, 'move', 'args>load'], [500, 'move', 'run>load'], [500, 'move', 'output>load'], [1100, 'active', ['load']]] },
+	{ step: 2, dur: 3400, cap: 'run() turns the args block into command-line options, leaving empty entries out.', ev: [[0, 'move', 'load>dispatch'], [600, 'active', ['dispatch']], [900, 'check', 'dispatch', '--scenario_model=ITU_R_M2135_UMa']] },
+	{ step: 3, dur: 3000, cap: 'The run block names the entry point: EV is examples/giulia_EV.py.', ev: [[0, 'move', 'dispatch>ep'], [600, 'active', ['ep']]] },
+	{ step: 4, dur: 3000, cap: 'The entry point parses the options and builds the Giulia object of the preset.', ev: [[0, 'move', 'ep>giulia'], [600, 'active', ['giulia']]] },
+	{ step: 5, dur: 3000, cap: 'The output block goes to the export stage only; no model reads the file.', ev: [[0, 'move', 'ep>export'], [600, 'active', ['export']]] },
+];
+---
+
+<Diagram
+	title="From config.yml to a running simulation"
+	sub="Each block of the file reaches one component."
+	width={W}
+	height={H}
+	label="The args, run and output blocks of config.yml are loaded by InputConfig.load in main.py; InputConfig.run turns the arguments into command-line options and resolves the entry point; the entry point builds the Giulia object from the arguments and passes the output settings to the export object."
+	story={story}
+	steps={[
+		{ step: 1, label: 'Load' },
+		{ step: 2, label: 'Options' },
+		{ step: 3, label: 'Entry point' },
+		{ step: 4, label: 'Simulator' },
+		{ step: 5, label: 'Export' },
+	]}
+	wide
+>
+	<rect class="group-box" x="24" y="44" width="182" height="262" rx="14" />
+	<text class="group-label" x="40" y="62">config.yml</text>
+	<DEdge edge="args>load" d={e.al.d} arrow={e.al.arrow} />
+	<DEdge edge="run>load" d={e.rl.d} arrow={e.rl.arrow} />
+	<DEdge edge="output>load" d={e.ol.d} arrow={e.ol.arrow} />
+	<DEdge edge="load>dispatch" d={e.ld.d} arrow={e.ld.arrow} />
+	<DEdge edge="dispatch>ep" d={e.de.d} arrow={e.de.arrow} />
+	<DEdge edge="ep>giulia" d={e.eg.d} arrow={e.eg.arrow} />
+	<DEdge edge="ep>export" d={e.ex.d} arrow={e.ex.arrow} />
+	<DNode id="args" {...N.args} title="args" sub="the experiment" />
+	<DNode id="run" {...N.run} title="run" sub="the entry point" />
+	<DNode id="output" {...N.output} title="output" sub="what to write" />
+	<DNode id="load" {...N.load} title="InputConfig.load()" sub="main.py" mono tone="soft" />
+	<DNode id="dispatch" {...N.dispatch} title="InputConfig.run()" sub="options, entry point" tone="soft" />
+	<DNode id="ep" {...N.ep} title="Entry point" sub="examples/giulia_EV.py" mono tone="1" />
+	<DNode id="giulia" {...N.giulia} title="Giulia(...)" sub="Simulation_Config" mono tone="1" />
+	<DNode id="export" {...N.export} title="Export" sub="Episode_Performance" mono tone="2" />
+
+	<Fragment slot="caption">
+		The experiment arguments reach the simulator only through the constructor, and from there the simulation
+		configuration object; the output settings reach only the export. The simulator modules never read the file.
+	</Fragment>
+</Diagram>

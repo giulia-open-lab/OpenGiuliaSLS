@@ -1,0 +1,84 @@
+---
+/* The RRM/RRC chain of one step, in execution order, and the loop it closes into the next step. */
+import Diagram from '../../diagram/Diagram.astro';
+import DNode from '../../diagram/DNode.astro';
+import DEdge from '../../diagram/DEdge.astro';
+import { edge, rounded, arrowhead, type Box } from '../../../lib/diagram';
+
+const W = 880, H = 440;
+const b = (x: number, y: number, w = 170, h = 60): Box => ({ x, y, w, h });
+const N = {
+	rsrp: b(40, 74), sel: b(240, 74), resel: b(440, 74), beam: b(640, 74, 200),
+	prb: b(440, 196), sched: b(640, 196, 200),
+	power: b(640, 318, 200), rrc: b(440, 318), tx: b(240, 318),
+	roles: b(40, 196, 150, 54), pair: b(40, 286, 150, 54),
+};
+const e = {
+	rs: edge(N.rsrp, N.sel), sr: edge(N.sel, N.resel), rb: edge(N.resel, N.beam),
+	bp: edge(N.beam, N.prb, 'b', 'r'), ps: edge(N.prb, N.sched),
+	sp: edge(N.sched, N.power, 'b', 't'), pr: edge(N.power, N.rrc, 'l', 'r'), rt: edge(N.rrc, N.tx, 'l', 'r'),
+	rp: edge(N.roles, N.pair, 'b', 't'),
+};
+// Next step: the transmit power changes what every UE measures
+const loopPts: [number, number][] = [[N.tx.x, N.tx.y + N.tx.h / 2], [24, N.tx.y + N.tx.h / 2], [24, N.rsrp.y + N.rsrp.h / 2], [N.rsrp.x, N.rsrp.y + N.rsrp.h / 2]];
+const loop = { d: rounded(loopPts, 14), arrow: arrowhead(loopPts) };
+// Pairing is drawn under the loop line, so it reaches the RRC from below
+const pairPts: [number, number][] = [[N.pair.x + N.pair.w, N.pair.y + N.pair.h / 2], [N.rrc.x + N.rrc.w / 2, N.pair.y + N.pair.h / 2], [N.rrc.x + N.rrc.w / 2, N.rrc.y]];
+const pairEdge = { d: rounded(pairPts, 12), arrow: arrowhead(pairPts) };
+
+const story = [
+	{ step: 1, dur: 3800, cap: 'Association: each UE takes the strongest beam, then the frequency-priority ladder moves it up.', ev: [[0, 'active', ['rsrp']], [400, 'move', 'rsrp>sel'], [900, 'active', ['sel']], [1300, 'move', 'sel>resel'], [1800, 'active', ['resel']], [2200, 'move', 'resel>beam'], [2700, 'active', ['beam']]] },
+	{ step: 2, dur: 3400, cap: 'Resources: each UE gets the PRBs its traffic needs; the cell load follows from the allocation.', ev: [[0, 'move', 'beam>prb'], [600, 'active', ['prb']], [1100, 'move', 'prb>sched'], [1600, 'active', ['sched']]] },
+	{ step: 3, dur: 3800, cap: 'Control: power is computed first, then each RRC decides on its carrier for the next step.', ev: [[0, 'move', 'sched>power'], [600, 'active', ['power']], [1100, 'move', 'power>rrc'], [1100, 'move', 'pair>rrc'], [1600, 'active', ['rrc', 'pair']], [2200, 'move', 'rrc>tx'], [2700, 'active', ['tx']]] },
+	{ step: 4, dur: 3000, cap: 'A carrier switched off changes what UEs measure: the effect lands one step later.', ev: [[0, 'move', 'tx>rsrp'], [800, 'active', ['rsrp']], [1000, 'check', 'rsrp', 'one-step delay, by design']] },
+];
+---
+
+<Diagram
+	title="The RRM chain of one step"
+	sub="Each block is an event; the order is what makes the decisions valid."
+	width={W}
+	height={H}
+	label="Association: radio measurements, cell selection, frequency-priority re-selection, serving beam. Resources: PRB requirement per UE, scheduling and cell load. Control plane: power consumption, then the RRC carrier-shutdown decision, then the transmit power, which feeds the measurements of the next step. Cell roles and pairing, computed at initialization, feed the RRC."
+	story={story}
+	steps={[
+		{ step: 1, label: 'Association' },
+		{ step: 2, label: 'Resources' },
+		{ step: 3, label: 'Control' },
+		{ step: 4, label: 'Next step' },
+	]}
+	wide
+>
+	<text class="group-label" x="40" y="58">Association</text>
+	<text class="group-label" x="440" y="180">Radio resources</text>
+	<text class="group-label" x="440" y="302">Control plane</text>
+	<text class="group-label" x="40" y="180">From initialization</text>
+	<DEdge edge="rsrp>sel" d={e.rs.d} arrow={e.rs.arrow} />
+	<DEdge edge="sel>resel" d={e.sr.d} arrow={e.sr.arrow} />
+	<DEdge edge="resel>beam" d={e.rb.d} arrow={e.rb.arrow} />
+	<DEdge edge="beam>prb" d={e.bp.d} arrow={e.bp.arrow} />
+	<DEdge edge="prb>sched" d={e.ps.d} arrow={e.ps.arrow} />
+	<DEdge edge="sched>power" d={e.sp.d} arrow={e.sp.arrow} />
+	<DEdge edge="power>rrc" d={e.pr.d} arrow={e.pr.arrow} />
+	<DEdge edge="rrc>tx" d={e.rt.d} arrow={e.rt.arrow} />
+	<DEdge edge="tx>rsrp" d={loop.d} arrow={loop.arrow} dashed />
+	<DEdge edge="roles>pair" d={e.rp.d} arrow={e.rp.arrow} />
+	<DEdge edge="pair>rrc" d={pairEdge.d} arrow={pairEdge.arrow} />
+	<DNode id="rsrp" {...N.rsrp} title="Measurements" sub="RSRP per UE, beam" />
+	<DNode id="sel" {...N.sel} title="Cell selection" sub="strongest beam" />
+	<DNode id="resel" {...N.resel} title="Re-selection" sub="frequency ladder" />
+	<DNode id="beam" {...N.beam} title="Serving beam" sub="data precoders" />
+	<DNode id="prb" {...N.prb} title="PRB requirement" sub="from the traffic" tone="1" />
+	<DNode id="sched" {...N.sched} title="Scheduling" sub="allocation, cell load" tone="1" />
+	<DNode id="power" {...N.power} title="Power" sub="state and load → kW" tone="2" />
+	<DNode id="rrc" {...N.rrc} title="RRC" sub="carrier shutdown" tone="2" />
+	<DNode id="tx" {...N.tx} title="Transmit power" sub="per cell" tone="2" />
+	<DNode id="roles" {...N.roles} title="Cell roles" sub="coverage, capacity" tone="soft" />
+	<DNode id="pair" {...N.pair} title="Cell pairing" sub="who absorbs whom" tone="soft" />
+
+	<Fragment slot="caption">
+		The load exists only once the scheduler has allocated the step, so the shutdown decision must come after it; and
+		power is evaluated before the decision, so a shutdown shows in the power figures one step later. Rescheduling
+		intervals must respect the same order, or a decision would read a state that has not been updated.
+	</Fragment>
+</Diagram>

@@ -1,0 +1,75 @@
+---
+/* The event queue over simulated time: every module is an event; what it returns decides
+   when it runs again (a positive interval) or whether it leaves the queue (-1). */
+import Diagram from '../../diagram/Diagram.astro';
+import DNode from '../../diagram/DNode.astro';
+import DEdge from '../../diagram/DEdge.astro';
+import { rounded } from '../../../lib/diagram';
+
+const W = 880, H = 372;
+const X0 = 250, DX = 166; // x of t = 0 and the width of one step (10^6 µs)
+const lanes = [
+	{ id: 'ue', label: 'UE deployment', sub: 'once per episode' },
+	{ id: 'dist', label: 'Channel and SINR', sub: 'every step' },
+	{ id: 'mac', label: 'MAC, one event per cell', sub: 'every step' },
+	{ id: 'cs', label: 'Carrier shutdown', sub: 'one capacity cell' },
+	{ id: 'perf', label: 'Performance', sub: 'after each step' },
+];
+const laneY = (i: number) => 64 + i * 56;
+const chip = (lane: number, t: number) => ({ x: X0 + t * DX - 34, y: laneY(lane) - 17, w: 68, h: 34 });
+const steps = [0, 1, 2, 3];
+const axisY = 334;
+const seg = (a: number, b: number) => rounded([[X0 + a * DX, axisY], [X0 + b * DX, axisY]]);
+
+const story = [
+	{ step: 1, dur: 3000, cap: 'configure() places the UEs and registers each module as an event at t = 0.', ev: [[0, 'active', ['ue-0']], [600, 'on', { 'dist-0': true, 'mac-0': true, 'cs-0': true, 'perf-0': true }]] },
+	{ step: 1, dur: 3600, cap: 'run_simulation() runs the events due at t = 0, in the order they were registered.', ev: [[0, 'active', ['dist-0']], [500, 'check', 'dist-0', 'returns 10⁶ µs → again at 1 s'], [1500, 'active', ['mac-0']], [2300, 'active', ['cs-0']]] },
+	{ step: 2, dur: 3000, cap: 'The step ends: Performance collects the exposed KPIs and control returns to the caller.', ev: [[0, 'active', ['perf-0']], [900, 'move', 't0>t1'], [1600, 'on', { 'dist-1': true, 'mac-1': true, 'cs-1': true, 'perf-1': true }]] },
+	{ step: 2, dur: 3000, cap: 'The next call runs the events that were rescheduled for t = 1 s.', ev: [[0, 'active', ['dist-1', 'mac-1', 'cs-1']], [1400, 'active', ['perf-1']], [2000, 'move', 't1>t2']] },
+	{ step: 3, dur: 3400, cap: 'A lightly loaded capacity cell switches off: its event returns −1 and leaves the queue.', ev: [[0, 'on', { 'dist-2': true, 'mac-2': true, 'cs-2': true, 'perf-2': true }], [300, 'active', ['cs-2']], [700, 'check', 'cs-2', 'returns −1 → removed'], [2200, 'move', 't2>t3']] },
+	{ step: 4, dur: 3600, cap: 'Its paired coverage cell needs capacity again and puts the event back in the queue.', ev: [[0, 'on', { 'dist-3': true, 'mac-3': true, 'perf-3': true }], [400, 'active', ['dist-3', 'mac-3']], [1400, 'on', { 'cs-3': true }], [1500, 'active', ['cs-3']], [1700, 'check', 'cs-3', 'wake-up message → re-inserted']] },
+];
+const initiallyOff = Object.fromEntries(lanes.flatMap((l, li) => steps.map((t) => [`${l.id}-${t}`, !(li === 0 && t === 0)])));
+---
+
+<Diagram
+	title="Events on a timeline"
+	sub="Four steps of 10⁶ µs. Each module returns when it should run next."
+	width={W}
+	height={H}
+	label="Timeline of four simulation steps. UE deployment runs once at configure time. Geometry, channel and SINR modules, the per-cell MAC events and Performance run every step. A carrier-shutdown event returns minus one at the third step and leaves the queue, then is re-inserted by a wake-up message at the fourth."
+	story={story}
+	initial={{ off: initiallyOff }}
+	steps={[
+		{ step: 1, label: 't = 0' },
+		{ step: 2, label: 't = 1 s' },
+		{ step: 3, label: 't = 2 s' },
+		{ step: 4, label: 't = 3 s' },
+	]}
+	wide
+>
+	{lanes.map((l, i) => (
+		<>
+			<text class="lbl t-strong" x="24" y={laneY(i) - 2} style="font-weight:600">{l.label}</text>
+			<text class="lbl" x="24" y={laneY(i) + 16} style="font-size:13px;fill:var(--g-ink-2)">{l.sub}</text>
+		</>
+	))}
+	{steps.map((t) => (
+		<>
+			<line x1={X0 + t * DX} x2={X0 + t * DX} y1="34" y2={axisY} class="edge" style="stroke: var(--g-hair-2); stroke-dasharray: 2 4" />
+			<text class="t-mono" x={X0 + t * DX} y={axisY + 24} text-anchor="middle">{t === 0 ? '0' : `${t} s`}</text>
+		</>
+	))}
+	<DEdge edge="t0>t1" d={seg(0, 1)} />
+	<DEdge edge="t1>t2" d={seg(1, 2)} />
+	<DEdge edge="t2>t3" d={seg(2, 3)} />
+	{lanes.flatMap((l, li) =>
+		steps.map((t) => (li === 0 && t > 0 ? null : <DNode id={`${l.id}-${t}`} {...chip(li, t)} title={li === 0 ? 'place' : 'run'} tone={li === 3 ? '2' : li === 4 ? 'soft' : '1'} />)),
+	)}
+
+	<Fragment slot="caption">
+		By default every operation shares one interval, so the whole chain runs once per step. Giving operations different
+		intervals in <code>event_scheduling_info</code> lets mobility or channel updates run faster than association or RRM
+		decisions, all on the same network state.
+	</Fragment>
+</Diagram>

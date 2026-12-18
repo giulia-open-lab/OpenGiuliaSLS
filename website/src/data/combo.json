@@ -1,0 +1,363 @@
+{
+ "configs": [
+  "H (0.1, 0.6)",
+  "H (0.3, 0.7)",
+  "H (0.5, 0.9)",
+  "NH (0.1, 0.6)",
+  "NH (0.3, 0.7)",
+  "NH (0.5, 0.9)",
+  "All Off",
+  "No CS",
+  "BO",
+  "ComBO"
+ ],
+ "scenarios": [
+  {
+   "traffic": "low",
+   "hour": 6,
+   "rows": [
+    {
+     "config": "H (0.1, 0.6)",
+     "reward": 0.327528031305,
+     "active_cells": 17.0,
+     "power": 0.247174728411,
+     "sat_mean": 0.90223079102,
+     "sat_p5": 0.569871219062
+    },
+    {
+     "config": "H (0.3, 0.7)",
+     "reward": 0.323789889784,
+     "active_cells": 9.0,
+     "power": 0.1647282527,
+     "sat_mean": 0.812308032269,
+     "sat_p5": 0.273718542871
+    },
+    {
+     "config": "H (0.5, 0.9)",
+     "reward": 0.328016587527,
+     "active_cells": 5.0,
+     "power": 0.096055488574,
+     "sat_mean": 0.752088663629,
+     "sat_p5": 0.147598507143
+    },
+    {
+     "config": "NH (0.1, 0.6)",
+     "reward": 0.333890613551,
+     "active_cells": 13.0,
+     "power": 0.198923950788,
+     "sat_mean": 0.866705177889,
+     "sat_p5": 0.526866584796
+    },
+    {
+     "config": "NH (0.3, 0.7)",
+     "reward": 0.328168546838,
+     "active_cells": 6.0,
+     "power": 0.114280820263,
+     "sat_mean": 0.770617913938,
+     "sat_p5": 0.187712140535
+    },
+    {
+     "config": "NH (0.5, 0.9)",
+     "reward": 0.303378027092,
+     "active_cells": 5.0,
+     "power": 0.11221374737,
+     "sat_mean": 0.718969801554,
+     "sat_p5": 0.107130449606
+    },
+    {
+     "config": "All Off",
+     "reward": 0.198649340365,
+     "active_cells": 0.0,
+     "power": 0.0,
+     "sat_mean": 0.397298680731,
+     "sat_p5": 0.000138949749
+    },
+    {
+     "config": "No CS",
+     "reward": -0.003284829251,
+     "active_cells": 114.0,
+     "power": 0.999652518516,
+     "sat_mean": 0.993082860013,
+     "sat_p5": 0.974233301237
+    },
+    {
+     "config": "BO",
+     "reward": 0.327853735453,
+     "active_cells": 9.0,
+     "power": 0.14642856852,
+     "sat_mean": 0.802136039426,
+     "sat_p5": 0.288356077783
+    },
+    {
+     "config": "ComBO",
+     "reward": 0.42567377641,
+     "active_cells": 16.0,
+     "power": 0.105445760522,
+     "sat_mean": 0.956793313342,
+     "sat_p5": 0.805774657203
+    }
+   ]
+  },
+  {
+   "traffic": "low",
+   "hour": 21,
+   "rows": [
+    {
+     "config": "H (0.1, 0.6)",
+     "reward": 0.251525525257,
+     "active_cells": 29.0,
+     "power": 0.404271566603,
+     "sat_mean": 0.907322617117,
+     "sat_p5": 0.431296898871
+    },
+    {
+     "config": "H (0.3, 0.7)",
+     "reward": 0.242039711533,
+     "active_cells": 24.0,
+     "power": 0.371184472513,
+     "sat_mean": 0.85526389558,
+     "sat_p5": 0.182811687987
+    },
+    {
+     "config": "H (0.5, 0.9)",
+     "reward": 0.267989624193,
+     "active_cells": 14.0,
+     "power": 0.222663399469,
+     "sat_mean": 0.758642647855,
+     "sat_p5": 0.063889165166
+    },
+    {
+     "config": "NH (0.1, 0.6)",
+     "reward": 0.297110679675,
+     "active_cells": 17.0,
+     "power": 0.295275867074,
+     "sat_mean": 0.889497226424,
+     "sat_p5": 0.385388655274
+    },
+    {
+     "config": "NH (0.3, 0.7)",
+     "reward": 0.267444202202,
+     "active_cells": 21.0,
+     "power": 0.288980308133,
+     "sat_mean": 0.823868712538,
+     "sat_p5": 0.130290621811
+    },
+    {
+     "config": "NH (0.5, 0.9)",
+     "reward": 0.283918588012,
+     "active_cells": 8.0,
+     "power": 0.138988960548,
+     "sat_mean": 0.706826136571,
+     "sat_p5": 0.026918135717
+    },
+    {
+     "config": "All Off",
+     "reward": 0.073641386703,
+     "active_cells": 0.0,
+     "power": 0.0,
+     "sat_mean": 0.147282773406,
+     "sat_p5": 0.0
+    },
+    {
+     "config": "No CS",
+     "reward": -0.002153619378,
+     "active_cells": 114.0,
+     "power": 0.998226579053,
+     "sat_mean": 0.993919340298,
+     "sat_p5": 0.958570200743
+    },
+    {
+     "config": "BO",
+     "reward": 0.297561858286,
+     "active_cells": 22.333333,
+     "power": 0.316614482886,
+     "sat_mean": 0.911738199458,
+     "sat_p5": 0.505048441824
+    },
+    {
+     "config": "ComBO",
+     "reward": 0.366523941574,
+     "active_cells": 19.0,
+     "power": 0.168809213085,
+     "sat_mean": 0.901857096233,
+     "sat_p5": 0.431131731383
+    }
+   ]
+  },
+  {
+   "traffic": "medium",
+   "hour": 6,
+   "rows": [
+    {
+     "config": "H (0.1, 0.6)",
+     "reward": 0.254939376,
+     "active_cells": 33.0,
+     "power": 0.405531161,
+     "sat_mean": 0.915409913,
+     "sat_p5": 0.624653439
+    },
+    {
+     "config": "H (0.3, 0.7)",
+     "reward": 0.265615411,
+     "active_cells": 16.0,
+     "power": 0.274478241,
+     "sat_mean": 0.805709064,
+     "sat_p5": 0.222708644
+    },
+    {
+     "config": "H (0.5, 0.9)",
+     "reward": 0.273041783,
+     "active_cells": 11.0,
+     "power": 0.175360975,
+     "sat_mean": 0.721444541,
+     "sat_p5": 0.050327296
+    },
+    {
+     "config": "NH (0.1, 0.6)",
+     "reward": 0.252886849,
+     "active_cells": 27.0,
+     "power": 0.378334206,
+     "sat_mean": 0.884107903,
+     "sat_p5": 0.439122613
+    },
+    {
+     "config": "NH (0.3, 0.7)",
+     "reward": 0.268218807,
+     "active_cells": 16.0,
+     "power": 0.30710798,
+     "sat_mean": 0.843545595,
+     "sat_p5": 0.293873701
+    },
+    {
+     "config": "NH (0.5, 0.9)",
+     "reward": 0.274168364,
+     "active_cells": 12.0,
+     "power": 0.219783143,
+     "sat_mean": 0.768119871,
+     "sat_p5": 0.064353675
+    },
+    {
+     "config": "All Off",
+     "reward": 0.119022799,
+     "active_cells": 0.0,
+     "power": 0.0,
+     "sat_mean": 0.238045598,
+     "sat_p5": 8.0551e-05
+    },
+    {
+     "config": "No CS",
+     "reward": -0.00245805845,
+     "active_cells": 114.0,
+     "power": 0.992175714,
+     "sat_mean": 0.987259597,
+     "sat_p5": 0.9313695545
+    },
+    {
+     "config": "BO",
+     "reward": 0.285901582,
+     "active_cells": 38.3333333,
+     "power": 0.369801796,
+     "sat_mean": 0.941604959,
+     "sat_p5": 0.643482594
+    },
+    {
+     "config": "ComBO",
+     "reward": 0.365444543,
+     "active_cells": 21.0,
+     "power": 0.178732152,
+     "sat_mean": 0.909621238,
+     "sat_p5": 0.533677219
+    }
+   ]
+  },
+  {
+   "traffic": "medium",
+   "hour": 21,
+   "rows": [
+    {
+     "config": "H (0.1, 0.6)",
+     "reward": 0.0865806586,
+     "active_cells": 77.0,
+     "power": 0.78396736,
+     "sat_mean": 0.957128678,
+     "sat_p5": 0.745667401
+    },
+    {
+     "config": "H (0.3, 0.7)",
+     "reward": 0.12151001,
+     "active_cells": 59.0,
+     "power": 0.670940595,
+     "sat_mean": 0.913960616,
+     "sat_p5": 0.442544753
+    },
+    {
+     "config": "H (0.5, 0.9)",
+     "reward": 0.192611524,
+     "active_cells": 34.0,
+     "power": 0.456438808,
+     "sat_mean": 0.841661856,
+     "sat_p5": 0.160114566
+    },
+    {
+     "config": "NH (0.1, 0.6)",
+     "reward": 0.144978881,
+     "active_cells": 55.0,
+     "power": 0.604995578,
+     "sat_mean": 0.894953341,
+     "sat_p5": 0.360189606
+    },
+    {
+     "config": "NH (0.3, 0.7)",
+     "reward": 0.169896729,
+     "active_cells": 38.0,
+     "power": 0.49221238,
+     "sat_mean": 0.832005838,
+     "sat_p5": 0.189363606
+    },
+    {
+     "config": "NH (0.5, 0.9)",
+     "reward": 0.233759076,
+     "active_cells": 16.0,
+     "power": 0.22399738,
+     "sat_mean": 0.691515532,
+     "sat_p5": 0.03356974
+    },
+    {
+     "config": "All Off",
+     "reward": 0.0444084356,
+     "active_cells": 0.0,
+     "power": 0.0,
+     "sat_mean": 0.0888168712,
+     "sat_p5": 0.0
+    },
+    {
+     "config": "No CS",
+     "reward": -0.0106742406,
+     "active_cells": 114.0,
+     "power": 0.997370568,
+     "sat_mean": 0.976022087,
+     "sat_p5": 0.8854182758
+    },
+    {
+     "config": "BO",
+     "reward": 0.233209118,
+     "active_cells": 32.0,
+     "power": 0.346014063,
+     "sat_mean": 0.812432299,
+     "sat_p5": 0.190582786
+    },
+    {
+     "config": "ComBO",
+     "reward": 0.308449606,
+     "active_cells": 21.6666667,
+     "power": 0.20228983,
+     "sat_mean": 0.819189042,
+     "sat_p5": 0.115166958
+    }
+   ]
+  }
+ ],
+ "terrestrial_cells": 114,
+ "runs_averaged": 3,
+ "realizations_per_candidate": 10
+}

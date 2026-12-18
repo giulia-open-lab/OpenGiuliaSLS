@@ -1,0 +1,495 @@
+{
+ "platform": {
+  "cpu": "Intel Core i9-13900K, 24 cores / 32 threads, up to 5.8 GHz",
+  "host_memory_GiB": 125,
+  "gpu": "NVIDIA RTX A6000, 48 GB GDDR6 ECC, 84 SMs, compute capability 8.6",
+  "driver": "NVIDIA 595.84, CUDA 13.2",
+  "os": "Ubuntu 24.04 LTS, Linux 6.17",
+  "software": "Python 3.11.15, PyTorch 2.13.0 (cu130), NumPy 2.4.6, pandas 3.0.3",
+  "episodes": 10,
+  "steps_per_episode": 1,
+  "ues": 570
+ },
+ "scenarios": {
+  "uma": {
+   "label": "ITU-R M.2135 UMa",
+   "cells": 57,
+   "layers": 1,
+   "episode": {
+    "GiuliaStd": {
+     "configure_s": 0.1677,
+     "simulation_s": 0.1811
+    },
+    "GiuliaMfl": {
+     "configure_s": 0.1652,
+     "simulation_s": 0.1791
+    }
+   },
+   "gpu_avg_MiB": {
+    "GiuliaStd": 43.5002,
+    "GiuliaMfl": 40.3329
+   },
+   "gpu_peak_MiB": {
+    "GiuliaStd": 133,
+    "GiuliaMfl": 133
+   },
+   "host_avg_GiB": {
+    "GiuliaStd": 2.03,
+    "GiuliaMfl": 2.03
+   },
+   "host_peak_GiB": {
+    "GiuliaStd": 2.06,
+    "GiuliaMfl": 2.06
+   }
+  },
+  "multilayer": {
+   "label": "3GPP TR 38.901 4G/5G multilayer",
+   "cells": 114,
+   "layers": 2,
+   "episode": {
+    "GiuliaStd": {
+     "configure_s": 0.4144,
+     "simulation_s": 7.4769
+    },
+    "GiuliaMfl": {
+     "configure_s": 0.3824,
+     "simulation_s": 6.9305
+    }
+   },
+   "gpu_avg_GiB": {
+    "GiuliaStd": 5.1663,
+    "GiuliaMfl": 3.335
+   },
+   "gpu_peak_GiB": {
+    "GiuliaStd": 10.61,
+    "GiuliaMfl": 7.72
+   },
+   "host_avg_GiB": {
+    "GiuliaStd": 5.19,
+    "GiuliaMfl": 4.48
+   },
+   "host_peak_GiB": {
+    "GiuliaStd": 7.1,
+    "GiuliaMfl": 6.16
+   }
+  }
+ },
+ "init_s": [
+  2.7,
+  2.9
+ ],
+ "top_modules_multilayer": [
+  {
+   "module": "Array Steering Vector",
+   "GiuliaStd_ms": 80.75,
+   "GiuliaMfl_ms": 79.61
+  },
+  {
+   "module": "RSRP SSB no FF",
+   "GiuliaStd_ms": 87.84,
+   "GiuliaMfl_ms": 90.64
+  },
+  {
+   "module": "Distance Angles UE ant. to cell ant.",
+   "GiuliaStd_ms": 90.8,
+   "GiuliaMfl_ms": 91.28
+  },
+  {
+   "module": "RSS SSB",
+   "GiuliaStd_ms": 239.76,
+   "GiuliaMfl_ms": 171.74
+  },
+  {
+   "module": "RSRP SSB",
+   "GiuliaStd_ms": 240.12,
+   "GiuliaMfl_ms": 172.54
+  },
+  {
+   "module": "Precoded Channel Gain SSB no FF",
+   "GiuliaStd_ms": 308.81,
+   "GiuliaMfl_ms": 284.9
+  },
+  {
+   "module": "MAC (run)",
+   "GiuliaStd_ms": 357.71,
+   "GiuliaMfl_ms": 353.54
+  },
+  {
+   "module": "Precoded Channel Gain SSB",
+   "GiuliaStd_ms": 663.95,
+   "GiuliaMfl_ms": 501.37
+  },
+  {
+   "module": "SINR CSI RS",
+   "GiuliaStd_ms": 820.87,
+   "GiuliaMfl_ms": 653.08
+  },
+  {
+   "module": "RSS CSI RS",
+   "GiuliaStd_ms": 874.26,
+   "GiuliaMfl_ms": 681.88
+  },
+  {
+   "module": "RSRP CSI RS",
+   "GiuliaStd_ms": 895.84,
+   "GiuliaMfl_ms": 695.77
+  },
+  {
+   "module": "Precoded Channel Gain CSI RS",
+   "GiuliaStd_ms": 2489.77,
+   "GiuliaMfl_ms": 2889.72
+  }
+ ],
+ "modules": [
+  {
+   "block": "UE deployment",
+   "class": "UE_Deployment",
+   "uma_std_ms": 12.5,
+   "uma_mfl_ms": 12.4,
+   "ml_std_ms": 13.2,
+   "ml_mfl_ms": 12.8
+  },
+  {
+   "block": "UE antenna array",
+   "class": "Antenna_Array_UE",
+   "uma_std_ms": 10.6,
+   "uma_mfl_ms": 10.3,
+   "ml_std_ms": 10.6,
+   "ml_mfl_ms": 11.0
+  },
+  {
+   "block": "Carrier statistics",
+   "class": "Time_Frequency_Resources update_ue_info",
+   "uma_std_ms": 0.05,
+   "uma_mfl_ms": 0.05,
+   "ml_std_ms": 0.03,
+   "ml_mfl_ms": 0.03
+  },
+  {
+   "block": "Geometry",
+   "class": "Distance_Angles_ue_to_cell",
+   "uma_std_ms": 17.4,
+   "uma_mfl_ms": 16.6,
+   "ml_std_ms": 27.7,
+   "ml_mfl_ms": 26.6
+  },
+  {
+   "block": "Geometry",
+   "class": "Distance_Angles_ueAnt_to_cellAnt",
+   "uma_std_ms": 4.78,
+   "uma_mfl_ms": 4.67,
+   "ml_std_ms": 90.8,
+   "ml_mfl_ms": 91.3
+  },
+  {
+   "block": "Antenna gain",
+   "class": "Antenna_Pattern_Gain",
+   "uma_std_ms": 2.62,
+   "uma_mfl_ms": 2.59,
+   "ml_std_ms": 5.28,
+   "ml_mfl_ms": 5.3
+  },
+  {
+   "block": "Steering vector",
+   "class": "Array_Steering_Vector",
+   "uma_std_ms": 0.52,
+   "uma_mfl_ms": 0.51,
+   "ml_std_ms": 80.7,
+   "ml_mfl_ms": 79.6
+  },
+  {
+   "block": "Propagation",
+   "class": "LOSProbability",
+   "uma_std_ms": 2.05,
+   "uma_mfl_ms": 2.08,
+   "ml_std_ms": 3.28,
+   "ml_mfl_ms": 3.22
+  },
+  {
+   "block": "Propagation",
+   "class": "KFactor",
+   "uma_std_ms": 0.74,
+   "uma_mfl_ms": 0.75,
+   "ml_std_ms": 0.84,
+   "ml_mfl_ms": 0.91
+  },
+  {
+   "block": "Propagation",
+   "class": "Path_Loss",
+   "uma_std_ms": 2.39,
+   "uma_mfl_ms": 2.3,
+   "ml_std_ms": 10.3,
+   "ml_mfl_ms": 10.2
+  },
+  {
+   "block": "Propagation",
+   "class": "O2I_Penetration_Loss",
+   "uma_std_ms": 0.56,
+   "uma_mfl_ms": 0.55,
+   "ml_std_ms": 2.38,
+   "ml_mfl_ms": 2.37
+  },
+  {
+   "block": "Propagation",
+   "class": "Shadowing_Gain",
+   "uma_std_ms": 2.19,
+   "uma_mfl_ms": 2.27,
+   "ml_std_ms": 2.67,
+   "ml_mfl_ms": 2.56
+  },
+  {
+   "block": "Channel",
+   "class": "Slow_Channel",
+   "uma_std_ms": 0.32,
+   "uma_mfl_ms": 0.3,
+   "ml_std_ms": 0.42,
+   "ml_mfl_ms": 0.41
+  },
+  {
+   "block": "Channel",
+   "class": "LoS_Channel",
+   "uma_std_ms": 1.16,
+   "uma_mfl_ms": 1.16,
+   "ml_std_ms": 34.0,
+   "ml_mfl_ms": 23.5
+  },
+  {
+   "block": "Channel",
+   "class": "Fast_Fading_Gain",
+   "uma_std_ms": 1.91,
+   "uma_mfl_ms": 1.96,
+   "ml_std_ms": 58.4,
+   "ml_mfl_ms": 35.6
+  },
+  {
+   "block": "Channel",
+   "class": "Channel",
+   "uma_std_ms": 1.35,
+   "uma_mfl_ms": 1.38,
+   "ml_std_ms": 65.6,
+   "ml_mfl_ms": 39.4
+  },
+  {
+   "block": "Precoded channel",
+   "class": "Precoded_Channel_Gain_SSB_no_fast_fading_ue_to_cell",
+   "uma_std_ms": 9.94,
+   "uma_mfl_ms": 9.53,
+   "ml_std_ms": 309.0,
+   "ml_mfl_ms": 285.0
+  },
+  {
+   "block": "Precoded channel",
+   "class": "Precoded_Channel_Gain_SSB_ue_to_cell",
+   "uma_std_ms": 16.4,
+   "uma_mfl_ms": 15.8,
+   "ml_std_ms": 664.0,
+   "ml_mfl_ms": 501.0
+  },
+  {
+   "block": "Precoded channel",
+   "class": "Precoded_Channel_Gain_CSI_RS_ue_to_cell",
+   "uma_std_ms": 15.4,
+   "uma_mfl_ms": 15.3,
+   "ml_std_ms": 2490.0,
+   "ml_mfl_ms": 2890.0
+  },
+  {
+   "block": "Noise",
+   "class": "Noise",
+   "uma_std_ms": 0.69,
+   "uma_mfl_ms": 0.64,
+   "ml_std_ms": 1.3,
+   "ml_mfl_ms": 1.29
+  },
+  {
+   "block": "Radio measurements",
+   "class": "RSS_SSB",
+   "uma_std_ms": 4.32,
+   "uma_mfl_ms": 4.25,
+   "ml_std_ms": 240.0,
+   "ml_mfl_ms": 172.0
+  },
+  {
+   "block": "Radio measurements",
+   "class": "RSS_CSI_RS",
+   "uma_std_ms": 4.5,
+   "uma_mfl_ms": 4.32,
+   "ml_std_ms": 874.0,
+   "ml_mfl_ms": 682.0
+  },
+  {
+   "block": "Radio measurements",
+   "class": "RSRP_CRS_no_fast_fading",
+   "uma_std_ms": 0.12,
+   "uma_mfl_ms": 0.09,
+   "ml_std_ms": 0.28,
+   "ml_mfl_ms": 0.21
+  },
+  {
+   "block": "Radio measurements",
+   "class": "RSRP_SSB_no_fast_fading",
+   "uma_std_ms": 1.13,
+   "uma_mfl_ms": 1.19,
+   "ml_std_ms": 87.8,
+   "ml_mfl_ms": 90.6
+  },
+  {
+   "block": "Radio measurements",
+   "class": "RSRP_SSB",
+   "uma_std_ms": 6.0,
+   "uma_mfl_ms": 5.96,
+   "ml_std_ms": 240.0,
+   "ml_mfl_ms": 173.0
+  },
+  {
+   "block": "Radio measurements",
+   "class": "RSRP_CSI_RS",
+   "uma_std_ms": 4.99,
+   "uma_mfl_ms": 5.08,
+   "ml_std_ms": 896.0,
+   "ml_mfl_ms": 696.0
+  },
+  {
+   "block": "Cell selection",
+   "class": "Cell_Selection_CRS",
+   "uma_std_ms": 0.06,
+   "uma_mfl_ms": 0.04,
+   "ml_std_ms": 0.09,
+   "ml_mfl_ms": 0.07
+  },
+  {
+   "block": "Cell selection",
+   "class": "Cell_Selection_SSB",
+   "uma_std_ms": 0.04,
+   "uma_mfl_ms": 0.03,
+   "ml_std_ms": 0.18,
+   "ml_mfl_ms": 0.16
+  },
+  {
+   "block": "Cell reselection",
+   "class": "Cell_Re_Selection_CRS",
+   "uma_std_ms": 2.49,
+   "uma_mfl_ms": 2.64,
+   "ml_std_ms": 4.41,
+   "ml_mfl_ms": 4.24
+  },
+  {
+   "block": "Cell reselection",
+   "class": "Cell_Re_Selection_SSB",
+   "uma_std_ms": 2.46,
+   "uma_mfl_ms": 2.53,
+   "ml_std_ms": 5.14,
+   "ml_mfl_ms": 4.85
+  },
+  {
+   "block": "Cell selection",
+   "class": "Cell_Selection_CRS calculate_server_stats",
+   "uma_std_ms": 0.15,
+   "uma_mfl_ms": 0.12,
+   "ml_std_ms": 0.18,
+   "ml_mfl_ms": 0.22
+  },
+  {
+   "block": "Cell selection",
+   "class": "Cell_Selection_SSB calculate_server_stats",
+   "uma_std_ms": 0.77,
+   "uma_mfl_ms": 0.5,
+   "ml_std_ms": 2.64,
+   "ml_mfl_ms": 2.56
+  },
+  {
+   "block": "Beam selection",
+   "class": "Beam_Selection",
+   "uma_std_ms": 0.38,
+   "uma_mfl_ms": 0.44,
+   "ml_std_ms": 5.11,
+   "ml_mfl_ms": 3.63
+  },
+  {
+   "block": "Geometry SINR",
+   "class": "SINR_CRS",
+   "uma_std_ms": 0.37,
+   "uma_mfl_ms": 0.39,
+   "ml_std_ms": 0.66,
+   "ml_mfl_ms": 0.7
+  },
+  {
+   "block": "Geometry SINR",
+   "class": "SINR_SSB",
+   "uma_std_ms": 0.37,
+   "uma_mfl_ms": 0.71,
+   "ml_std_ms": 2.66,
+   "ml_mfl_ms": 4.76
+  },
+  {
+   "block": "BS protocol stack",
+   "class": "BaseStations",
+   "uma_std_ms": 8.16,
+   "uma_mfl_ms": 8.25,
+   "ml_std_ms": 16.2,
+   "ml_mfl_ms": 15.8
+  },
+  {
+   "block": "BS protocol stack",
+   "class": "MAC _run",
+   "uma_std_ms": 14.9,
+   "uma_mfl_ms": 15.2,
+   "ml_std_ms": 358.0,
+   "ml_mfl_ms": 354.0
+  },
+  {
+   "block": "BS protocol stack",
+   "class": "Power_Consumption calculate_power_consumption",
+   "uma_std_ms": 0.43,
+   "uma_mfl_ms": 0.46,
+   "ml_std_ms": 0.71,
+   "ml_mfl_ms": 0.71
+  },
+  {
+   "block": "Data-channel SINR",
+   "class": "SINR_CSI_RS",
+   "uma_std_ms": 10.9,
+   "uma_mfl_ms": 10.1,
+   "ml_std_ms": 821.0,
+   "ml_mfl_ms": 653.0
+  },
+  {
+   "block": "UE throughput",
+   "class": "Rate_based_on_ins_CSI_RS_SINR",
+   "uma_std_ms": 1.21,
+   "uma_mfl_ms": 1.19,
+   "ml_std_ms": 2.9,
+   "ml_mfl_ms": 2.54
+  },
+  {
+   "block": "UE throughput",
+   "class": "Rate_based_on_eff_CSI_RS_SINR",
+   "uma_std_ms": 0.55,
+   "uma_mfl_ms": 0.62,
+   "ml_std_ms": 0.82,
+   "ml_mfl_ms": 0.97
+  },
+  {
+   "block": "Output collection",
+   "class": "Performance",
+   "uma_std_ms": 0.97,
+   "uma_mfl_ms": 0.72,
+   "ml_std_ms": 2.42,
+   "ml_mfl_ms": 2.01
+  },
+  {
+   "block": "Carrier statistics",
+   "class": "Time_Frequency_Resources update_ue_carrier_info",
+   "uma_std_ms": null,
+   "uma_mfl_ms": 0.2,
+   "ml_std_ms": null,
+   "ml_mfl_ms": 0.65
+  }
+ ],
+ "modules_total_ms": {
+  "uma_std_ms": 169.0,
+  "uma_mfl_ms": 166.0,
+  "ml_std_ms": 7431.0,
+  "ml_mfl_ms": 6885.0
+ }
+}

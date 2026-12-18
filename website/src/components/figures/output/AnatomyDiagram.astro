@@ -1,0 +1,63 @@
+---
+/* One module, three declared variables, two datasets: how labels route variables to files and columns. */
+import Diagram from '../../diagram/Diagram.astro';
+import DNode from '../../diagram/DNode.astro';
+import DEdge from '../../diagram/DEdge.astro';
+import { edge, type Box } from '../../../lib/diagram';
+
+const W = 880, H = 420;
+const v = (y: number): Box => ({ x: 40, y, w: 250, h: 56 });
+const c = (x: number, y: number, w = 230): Box => ({ x, y, w, h: 34 });
+const N = {
+	thr: v(86), sat: v(186), cell: v(300),
+	u0: c(470, 64), u1: c(470, 104), u2: c(470, 144), u3: c(470, 184), u4: c(470, 224),
+	k0: c(470, 290), k1: c(470, 330), k2: c(470, 370),
+};
+const e = {
+	t: edge(N.thr, N.u3, 'r', 'l'), s: edge(N.sat, N.u4, 'r', 'l'), k: edge(N.cell, N.k2, 'r', 'l'),
+};
+const story = [
+	{ step: 1, dur: 3200, cap: 'ue_throughput_Mbps is labelled ue_kpi: one row per UE, per episode and step.', ev: [[0, 'active', ['thr', 'u3']], [200, 'move', 'thr>u3']] },
+	{ step: 2, dur: 3000, cap: 'ue_flag_satisfied goes to the same per-UE dataset, as its own column.', ev: [[0, 'active', ['sat', 'u4']], [200, 'move', 'sat>u4']] },
+	{ step: 3, dur: 3400, cap: 'cell_throughput_Mbps is labelled cell_kpi: a different file, one row per cell.', ev: [[0, 'active', ['cell', 'k2']], [200, 'move', 'cell>k2']] },
+];
+---
+
+<Diagram
+	title="Anatomy of an exported column"
+	sub="Rate_based_on_eff_CSI_RS_SINR exposes three variables; hover one to find its column."
+	width={W}
+	height={H}
+	label="The rate module exposes ue_throughput_Mbps and ue_flag_satisfied, routed to the per-UE dataset, and cell_throughput_Mbps, routed to the per-cell dataset. Each column is named class.variable; the index columns episode_idx, step_idx and the entity id come first."
+	story={story}
+	steps={[
+		{ step: 1, label: 'UE throughput' },
+		{ step: 2, label: 'Satisfaction' },
+		{ step: 3, label: 'Cell throughput' },
+	]}
+	wide
+>
+	<text class="group-label" x="40" y="60">expose_variable_labels()</text>
+	<text class="group-label" x="470" y="48">&lt;project&gt;_ue_kpi.parquet</text>
+	<text class="group-label" x="470" y="276">&lt;project&gt;_cell_kpi.parquet</text>
+	<DEdge edge="thr>u3" d={e.t.d} arrow={e.t.arrow} />
+	<DEdge edge="sat>u4" d={e.s.d} arrow={e.s.arrow} />
+	<DEdge edge="cell>k2" d={e.k.d} arrow={e.k.arrow} />
+	<DNode id="thr" {...N.thr} title="ue_throughput_Mbps" sub="→ ue_kpi" mono tone="1" />
+	<DNode id="sat" {...N.sat} title="ue_flag_satisfied" sub="→ ue_kpi" mono tone="1" />
+	<DNode id="cell" {...N.cell} title="cell_throughput_Mbps" sub="→ cell_kpi" mono tone="2" />
+	<DNode id="u0" {...N.u0} title="episode_idx" tone="soft" />
+	<DNode id="u1" {...N.u1} title="step_idx" tone="soft" />
+	<DNode id="u2" {...N.u2} title="ue_id" tone="soft" />
+	<DNode id="u3" {...N.u3} title="Rate….ue_throughput_Mbps" />
+	<DNode id="u4" {...N.u4} title="Rate….ue_flag_satisfied" />
+	<DNode id="k0" {...N.k0} title="episode_idx" tone="soft" />
+	<DNode id="k1" {...N.k1} title="step_idx" tone="soft" />
+	<DNode id="k2" {...N.k2} title="Rate….cell_throughput_Mbps" />
+
+	<Fragment slot="caption">
+		Three rules give the whole output: the label picks the dataset, <code>&lt;ClassName&gt;.&lt;variable_name&gt;</code>
+		names the column, and the first dimension of the value becomes one row per entity. A label never used before
+		simply creates a new dataset with its own entity id.
+	</Fragment>
+</Diagram>

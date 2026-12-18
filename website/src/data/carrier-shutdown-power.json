@@ -1,0 +1,22 @@
+{
+ "radio_unit": "5G-Macro-AAU-v1, 3 cells, 20% PRB load, 46 dBm",
+ "sectors_asleep": [
+  0,
+  1,
+  2,
+  3
+ ],
+ "ru_power_kW": [
+  0.2359,
+  0.22,
+  0.204,
+  0.1077
+ ],
+ "terms_W": {
+  "P0_active": 171.0,
+  "P0_all_asleep": 90.63,
+  "rf_chains": 5.12,
+  "mcpa": 12.0,
+  "transmit_all_on": 47.77
+ }
+}

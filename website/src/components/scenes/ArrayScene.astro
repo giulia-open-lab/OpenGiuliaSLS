@@ -1,0 +1,31 @@
+---
+/* The antenna panel of a 5G cell and its beams, in 3D, with a flat drawing as fallback. */
+import Scene from './Scene.astro';
+
+// Fallback: the panel seen from the front and a fan of beams seen from above
+const cols = Array.from({ length: 8 }, (_, n) => n), rows = Array.from({ length: 4 }, (_, m) => m);
+const fan = Array.from({ length: 8 }, (_, k) => (-52.5 + 15 * k) * (Math.PI / 180));
+---
+
+<Scene
+	kind="array"
+	title="A 4 × 8 panel steering its beams"
+	sub="The surface is the panel's computed gain toward every direction, down to −30 dB."
+	label="Three-dimensional view of a 4 by 8 antenna panel and the gain pattern of one beam; buttons switch between SSB and CSI-RS beams and step through them."
+	options={[
+		{ name: 'set', label: 'Beam set', initial: 'csirs', options: [{ value: 'ssb', label: '8 SSB beams' }, { value: 'csirs', label: '32 CSI-RS beams' }] },
+		{ name: 'beam', label: 'Step through the beams', options: [{ value: 'prev', label: 'Previous beam' }, { value: 'next', label: 'Next beam' }] },
+	]}
+	wide
+>
+	<svg slot="fallback" viewBox="0 0 640 300" aria-hidden="true">
+		{rows.map((m) => cols.map((n) => <rect x={60 + n * 26} y={90 + m * 26} width="20" height="20" rx="3" style="fill: var(--g-base-2)" />))}
+		<text x="164" y="232" text-anchor="middle" style="font-size: 14px; fill: var(--g-ink-2)">4 × 8 elements, λ/2 apart</text>
+		{fan.map((a, k) => <line x1="420" y1="250" x2={420 + 190 * Math.sin(a)} y2={250 - 190 * Math.cos(a)} style={`stroke: var(${k === 4 ? '--g-s2' : '--g-axis'}); stroke-width: ${k === 4 ? 3 : 1.5}`} />)}
+		<text x="420" y="282" text-anchor="middle" style="font-size: 14px; fill: var(--g-ink-2)">8 beam directions, seen from above</text>
+	</svg>
+	Each beam is the same 32 elements with different phases: the main lobe narrows to about 13° across the 8 columns
+	and 25° across the 4 rows, and side lobes appear where the phases add up again. SSB beams sweep the cell for
+	discovery and cell selection; CSI-RS beams refine the direction for data. The grid of directions here is
+	illustrative: the simulator takes each cell's codebook and beam directions from its <code>df_ep</code> fields.
+</Scene>

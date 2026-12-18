@@ -1,0 +1,49 @@
+---
+/* The four target-rate profiles of the rate-requirement traffic model, on a log axis. */
+import ChartFrame from '../ChartFrame.astro';
+import data from '../../../data/traffic-profiles.json';
+import type { DotSpec } from '../../../lib/charts/types';
+import { fmt } from '../../../lib/svg';
+
+const cls = ['s1', 's2', 'base', 'base-2'] as const;
+const spec: DotSpec = {
+	kind: 'dot',
+	width: 720,
+	height: 250,
+	margin: { l: 150, r: 24, t: 14, b: 46 },
+	scale: 'log',
+	series: [],
+	views: [
+		{
+			key: 'all',
+			min: 0.1,
+			max: 1000,
+			rows: data.profiles.map((p, i) => ({
+				key: p.name,
+				label: `${p.name}\nμ ${p.mu.toFixed(2)}, σ ${p.sigma.toFixed(2)}`,
+				cls: cls[i],
+				range: { q1: p.q1_Mbps, median: p.median_Mbps, q3: p.q3_Mbps, cap: p.cap_Mbps, mean: p.mean_Mbps },
+			})),
+		},
+	],
+	valueTitle: 'Target rate per UE (Mbps), log scale',
+	unit: 'Mbps',
+	digits: 1,
+	label: 'Range plot of the four traffic profiles: interquartile range, median and the 95th-percentile cap of the target rate.',
+};
+---
+
+<ChartFrame
+	spec={spec}
+	title="Four traffic profiles"
+	sub="Bar: interquartile range. Dot: median. Tick: the cap at the 95th percentile."
+	table={{
+		head: ['Profile', 'μ', 'σ', 'Median (Mbps)', 'Interquartile range (Mbps)', 'Cap (Mbps)'],
+		rows: data.profiles.map((p) => [p.name, p.mu.toFixed(2), p.sigma.toFixed(2), fmt(p.median_Mbps, 2), `${fmt(p.q1_Mbps, 2)} – ${fmt(p.q3_Mbps, 2)}`, fmt(p.cap_Mbps, 1)]),
+	}}
+	wide
+>
+	Each UE draws X from a normal distribution N(μ, σ²) and asks for e<sup>X</sup> Mbps, capped at the 95th percentile
+	of the profile. The values on this chart follow from μ and σ alone: the median is e<sup>μ</sup>, the quartiles are
+	e<sup>μ ± 0.674σ</sup>, the cap is e<sup>μ + 1.645σ</sup>.
+</ChartFrame>

@@ -1,0 +1,22 @@
+---
+/* The flag pitfall, tried in place: a YAML value, what Giulia passes to its entry point and how argparse reads it.
+   The rules are those of yaml.safe_load, InputConfig.run() and argparse with type=bool, checked against them. */
+---
+
+<section class="piece-6 g-flag">
+	<h2 class="heading"><code>plots: false</code> turns plots on</h2>
+	<p class="context">Every entry reaches Giulia as text, and any text but an empty one reads as true. To keep a flag off, leave its value out.</p>
+	<div class="work g-flag-try">
+		<label class="g-flag-line" for="g-flag-value"><code>plots:</code><input id="g-flag-value" type="text" value="false" spellcheck="false" autocomplete="off" aria-describedby="g-flag-result" /></label>
+		<p class="g-flag-result" id="g-flag-result" aria-live="polite">Passed as <code>--plots=False</code>, which reads as <b>True</b>: plots on.</p>
+		<button type="button" class="g-btn" data-fix>Leave the value out</button>
+	</div>
+</section>
+
+<script>
+	import { mountFlagCheck } from '../../lib/home/flag-check';
+	for (const root of document.querySelectorAll<HTMLElement>('.g-flag:not([data-mounted])')) {
+		root.dataset.mounted = '';
+		mountFlagCheck(root);
+	}
+</script>

@@ -1,0 +1,743 @@
+/* Figures: charts, block diagrams and 3D scenes share one panel and one set of controls. */
+
+.g-fig {
+	margin: 2.25rem 0;
+	padding: 1.1rem 1.25rem 1rem;
+	background: var(--g-surface);
+	border: 1px solid var(--g-hair);
+	border-radius: var(--g-radius);
+	box-shadow: var(--g-shadow);
+	color: var(--g-ink);
+}
+.g-fig.is-wide {
+	margin-inline: clamp(-2.5rem, -3vw, 0rem);
+}
+.g-fig-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.6rem 1.25rem;
+	margin-bottom: 0.65rem;
+}
+.g-fig-title {
+	margin: 0 !important;
+	font-family: var(--sl-font) !important;
+	font-size: 1.0625rem !important;
+	font-weight: 600 !important;
+	line-height: 1.35 !important;
+	color: var(--g-ink-strong);
+}
+.g-fig-sub {
+	margin: 0.2rem 0 0;
+	font-size: 0.92rem;
+	color: var(--g-ink-2);
+	max-width: 60ch;
+}
+.g-fig figcaption,
+.g-fig .g-caption {
+	margin-top: 0.75rem;
+	font-size: 0.92rem;
+	line-height: 1.55;
+	color: var(--g-ink-2);
+	max-width: 75ch;
+}
+.g-fig figcaption strong {
+	color: var(--g-ink);
+	font-weight: 600;
+}
+
+/* Controls: a segmented row of buttons, filters above the charts */
+.g-controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 0.75rem;
+	align-items: center;
+}
+.g-seg {
+	display: inline-flex;
+	flex-wrap: wrap;
+	padding: 3px;
+	gap: 2px;
+	border-radius: 10px;
+	background: var(--g-code-bg);
+	box-shadow: inset 0 0 0 1px var(--g-hair);
+}
+.g-seg button,
+.g-btn {
+	appearance: none;
+	font: inherit;
+	font-size: 0.875rem;
+	line-height: 1.2;
+	padding: 0.42rem 0.78rem;
+	min-height: 2.1rem;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--g-ink-2);
+	cursor: pointer;
+	transition: background 160ms var(--g-ease), color 160ms var(--g-ease), transform 120ms var(--g-ease);
+}
+.g-seg button:hover,
+.g-btn:hover {
+	background: var(--g-accent-soft);
+	color: var(--g-ink);
+}
+.g-seg button:active,
+.g-btn:active {
+	transform: translateY(1px) scale(0.985);
+}
+.g-seg button[aria-pressed='true'] {
+	background: var(--g-surface);
+	color: var(--g-ink-strong);
+	font-weight: 600;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 0 0 1px var(--g-hair-2);
+}
+.g-btn {
+	box-shadow: inset 0 0 0 1px var(--g-hair-2);
+}
+.g-seg-label {
+	font-size: 0.8125rem;
+	color: var(--g-ink-2);
+	margin-right: 0.15rem;
+}
+
+/* Plot area: the SVG keeps its viewBox ratio, the tooltip floats over it */
+.g-plot {
+	position: relative;
+	width: 100%;
+}
+.g-plot > svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	overflow: visible;
+	touch-action: pan-y;
+}
+.g-plot > svg:focus-visible {
+	outline: 2px solid var(--g-accent);
+	outline-offset: 4px;
+	border-radius: 6px;
+}
+.g-plot.is-pending > svg {
+	opacity: 0;
+}
+
+/* Chart marks and text: text wears text inks, never a series colour */
+.g-plot text {
+	font-family: var(--sl-font);
+	fill: var(--g-ink-2);
+}
+.g-plot .tick {
+	font-family: var(--sl-font-mono);
+	font-size: 11.5px;
+	fill: var(--g-ink-2);
+	font-variant-numeric: tabular-nums;
+}
+.g-plot .axis-title {
+	font-size: 12px;
+	fill: var(--g-ink-2);
+}
+.g-plot .cat {
+	font-size: 12.5px;
+	fill: var(--g-ink);
+}
+.g-plot .cat.is-focus {
+	font-weight: 600;
+	fill: var(--g-ink-strong);
+}
+.g-plot .val {
+	font-family: var(--sl-font-mono);
+	font-size: 12px;
+	font-weight: 500;
+	fill: var(--g-ink);
+	font-variant-numeric: tabular-nums;
+	paint-order: stroke;
+	stroke: var(--g-surface);
+	stroke-width: 4px;
+	stroke-linejoin: round;
+}
+.g-plot .note {
+	font-size: 12px;
+	fill: var(--g-ink-2);
+	paint-order: stroke;
+	stroke: var(--g-surface);
+	stroke-width: 4px;
+	stroke-linejoin: round;
+}
+.g-plot .gridline {
+	stroke: var(--g-grid);
+	stroke-width: 1;
+	shape-rendering: crispEdges;
+}
+.g-plot .baseline {
+	stroke: var(--g-axis);
+	stroke-width: 1;
+	shape-rendering: crispEdges;
+}
+.g-plot .refline {
+	stroke: var(--g-ink-2);
+	stroke-width: 1.5;
+	stroke-dasharray: 6 4;
+	fill: none;
+}
+.g-plot .crossline {
+	stroke: var(--g-ink-2);
+	stroke-width: 1;
+	stroke-dasharray: 3 3;
+	pointer-events: none;
+}
+.g-plot .hit {
+	fill: transparent;
+	cursor: crosshair;
+}
+.g-plot .band-hover {
+	fill: var(--g-accent-soft);
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 140ms var(--g-ease);
+}
+.g-plot .band-hover.on {
+	opacity: 1;
+}
+.g-plot .line {
+	fill: none;
+	stroke-width: 2.5;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+.g-plot .area {
+	stroke: none;
+	opacity: 0.16;
+}
+.g-plot .dot {
+	stroke: var(--g-surface);
+	stroke-width: 2;
+}
+
+/* Series fills come from tokens; the 2px surface gap separates touching marks */
+.g-plot .s1 { fill: var(--g-s1); stroke: var(--g-s1); }
+.g-plot .s2 { fill: var(--g-s2); stroke: var(--g-s2); }
+.g-plot .base { fill: var(--g-base); stroke: var(--g-base); }
+.g-plot .base-2 { fill: var(--g-base-2); stroke: var(--g-base-2); }
+.g-plot .ink { fill: var(--g-ink); stroke: var(--g-ink); }
+.g-plot rect.s1, .g-plot rect.s2, .g-plot rect.base, .g-plot rect.base-2, .g-plot path.bar {
+	stroke: var(--g-surface);
+	stroke-width: 2;
+}
+.g-plot .bar-hatch { stroke: none; pointer-events: none; }
+.g-plot .dashed { stroke-dasharray: 6 4; }
+.g-plot .dim { opacity: 0.35; }
+.g-plot .hatch-line { stroke: var(--g-surface); stroke-width: 2.2; }
+
+/* Legend row above the plot */
+.g-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 1.1rem;
+	margin: 0 0 0.5rem;
+	padding: 0;
+	list-style: none;
+	font-size: 0.875rem;
+	color: var(--g-ink-2);
+}
+.g-legend li {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	margin: 0 !important;
+}
+.g-key {
+	display: inline-block;
+	width: 14px;
+	height: 10px;
+	border-radius: 3px;
+	flex: none;
+}
+.g-key.line {
+	height: 0;
+	border-top: 3px solid;
+	border-radius: 0;
+}
+.g-key.dashed-line {
+	height: 0;
+	border-top: 3px dashed;
+	border-radius: 0;
+}
+.g-key.hatched {
+	background-image: repeating-linear-gradient(45deg, transparent 0 2px, var(--g-surface) 2px 3.5px);
+}
+
+/* Tooltip: values first, one row per series */
+.g-tip {
+	position: absolute;
+	z-index: 5;
+	pointer-events: none;
+	min-width: 9rem;
+	max-width: 17rem;
+	padding: 0.55rem 0.7rem;
+	border-radius: 10px;
+	background: var(--g-surface);
+	color: var(--g-ink);
+	box-shadow: 0 0 0 1px var(--g-hair-2), 0 10px 28px rgba(0, 0, 0, 0.2);
+	font-size: 0.82rem;
+	line-height: 1.35;
+	opacity: 0;
+	transform: translateY(3px);
+	transition: opacity 120ms var(--g-ease), transform 120ms var(--g-ease);
+}
+.g-tip.on {
+	opacity: 1;
+	transform: none;
+}
+.g-tip .th {
+	font-weight: 600;
+	color: var(--g-ink-strong);
+	margin-bottom: 0.3rem;
+}
+.g-tip .tr {
+	display: grid;
+	grid-template-columns: 12px auto 1fr;
+	align-items: center;
+	gap: 0.45rem;
+	white-space: nowrap;
+}
+.g-tip .tr i {
+	width: 12px;
+	height: 0;
+	border-top: 3px solid;
+}
+.g-tip .tr b {
+	font-family: var(--sl-font-mono);
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+	color: var(--g-ink-strong);
+}
+.g-tip .tr em {
+	font-style: normal;
+	color: var(--g-ink-2);
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.g-tip .tf {
+	margin-top: 0.35rem;
+	color: var(--g-ink-2);
+	white-space: normal;
+}
+
+/* Takeaway line that follows the selection */
+.g-take {
+	margin: 0.6rem 0 0;
+	font-size: 0.95rem;
+	color: var(--g-ink);
+	white-space: normal;
+}
+.g-take b {
+	font-weight: 600;
+	color: var(--g-ink-strong);
+}
+
+/* Stat tiles: label, value, unit at reading size */
+.g-stats {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+	gap: 0.75rem;
+	margin: 1.5rem 0;
+}
+.g-stat {
+	padding: 0.85rem 1rem 0.9rem;
+	border-radius: 12px;
+	background: var(--g-surface);
+	box-shadow: inset 0 0 0 1px var(--g-hair);
+}
+.g-stat-label {
+	display: block;
+	font-size: 0.86rem;
+	color: var(--g-ink-2);
+	line-height: 1.35;
+}
+.g-stat-value {
+	display: block;
+	margin-top: 0.3rem;
+	font-family: var(--g-font-display);
+	font-size: 1.9rem;
+	font-weight: 500;
+	line-height: 1.05;
+	color: var(--g-ink-strong);
+	font-variant-numeric: lining-nums tabular-nums;
+}
+.g-stat-value small {
+	font-family: var(--sl-font);
+	font-size: 0.95rem;
+	font-weight: 500;
+	color: var(--g-ink-2);
+	margin-left: 0.2rem;
+}
+
+/* Data tables that back the charts: hidden for sighted readers, visible without JavaScript */
+.g-sr {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+	border: 0;
+}
+.g-table-toggle {
+	margin-top: 0.55rem;
+	font-size: 0.85rem;
+	color: var(--g-ink-2);
+}
+.g-table-toggle summary {
+	cursor: pointer;
+	width: fit-content;
+}
+.g-table-toggle table {
+	margin-top: 0.5rem;
+	font-size: 0.82rem;
+}
+
+/* ---------- Block diagrams and storyboards ---------- */
+.g-diagram svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.g-diagram .node rect,
+.g-diagram .node .box {
+	fill: var(--g-surface);
+	stroke: var(--g-hair-2);
+	stroke-width: 1.2;
+	transition: stroke 160ms var(--g-ease), fill 160ms var(--g-ease), opacity 160ms var(--g-ease);
+}
+.g-diagram .node.tone-1 rect { fill: color-mix(in oklab, var(--g-s1) 12%, var(--g-surface)); stroke: color-mix(in oklab, var(--g-s1) 55%, var(--g-surface)); }
+.g-diagram .node.tone-2 rect { fill: color-mix(in oklab, var(--g-s2) 12%, var(--g-surface)); stroke: color-mix(in oklab, var(--g-s2) 55%, var(--g-surface)); }
+.g-diagram .node.tone-ink rect { fill: var(--g-ink); stroke: var(--g-ink); }
+.g-diagram .node.tone-ink text { fill: var(--g-surface); }
+.g-diagram .node.tone-soft rect { fill: var(--g-code-bg); stroke: var(--g-hair); }
+.g-diagram .node text,
+.g-diagram .lbl {
+	font-family: var(--sl-font);
+	font-size: 16px;
+	fill: var(--g-ink);
+	pointer-events: none;
+}
+.g-diagram .node .t-mono,
+.g-diagram .t-mono {
+	font-family: var(--sl-font-mono);
+	font-size: 13px;
+	fill: var(--g-ink-2);
+}
+.g-diagram .node .t-strong {
+	font-weight: 600;
+	fill: var(--g-ink-strong);
+}
+.g-diagram .group-box {
+	fill: none;
+	stroke: var(--g-hair-2);
+	stroke-width: 1;
+	stroke-dasharray: 4 4;
+}
+.g-diagram .group-label {
+	font-family: var(--sl-font);
+	font-size: 14px;
+	font-weight: 600;
+	fill: var(--g-ink-2);
+}
+.g-diagram .edge {
+	fill: none;
+	stroke: var(--g-axis);
+	stroke-width: 1.6;
+	transition: stroke 160ms var(--g-ease), opacity 160ms var(--g-ease), stroke-width 160ms var(--g-ease);
+}
+.g-diagram .edge.dashed {
+	stroke-dasharray: 5 4;
+}
+.g-diagram .arrowhead {
+	fill: var(--g-axis);
+}
+.g-diagram [data-node] {
+	cursor: default;
+}
+.g-diagram [data-node][tabindex] {
+	cursor: pointer;
+}
+.g-diagram.is-relating [data-node]:not(.is-related),
+.g-diagram.is-relating .edge:not(.is-related) {
+	opacity: 0.28;
+}
+.g-diagram [data-node].is-related rect {
+	stroke: var(--g-accent);
+	stroke-width: 2;
+}
+.g-diagram .edge.is-related {
+	stroke: var(--g-accent);
+	stroke-width: 2.2;
+}
+.g-diagram .node.is-active rect {
+	stroke: var(--g-accent);
+	stroke-width: 2.4;
+}
+.g-diagram .pulse {
+	fill: var(--g-accent);
+	pointer-events: none;
+}
+.g-diagram .meter-track {
+	fill: var(--g-code-bg);
+	stroke: none;
+}
+.g-diagram .meter-fill {
+	fill: var(--g-s1);
+	transform-box: fill-box;
+	transform-origin: left center;
+	transition: transform 600ms var(--g-ease);
+}
+.g-diagram .meter-fill.is-hot {
+	fill: var(--g-bad);
+}
+.g-diagram .node.is-off rect {
+	fill: var(--g-code-bg);
+	stroke-dasharray: 3 3;
+}
+.g-diagram .node.is-off text {
+	fill: var(--g-ink-3);
+}
+.g-diagram .bubble rect {
+	fill: var(--g-surface);
+	stroke-width: 1.4;
+}
+.g-diagram .bubble.ok rect { stroke: var(--g-ok); }
+.g-diagram .bubble.no rect { stroke: var(--g-bad); }
+.g-diagram .bubble text {
+	font-family: var(--sl-font-mono);
+	font-size: 12px;
+	fill: var(--g-ink-strong);
+}
+.g-diagram.no-anim * {
+	transition: none !important;
+}
+
+/* Storyboard controls: step chips, play/pause, one-line narration */
+.g-story-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 0.9rem;
+	margin-top: 0.7rem;
+}
+.g-steps {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+}
+.g-step {
+	appearance: none;
+	font: inherit;
+	font-size: 0.82rem;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.3rem 0.6rem 0.3rem 0.3rem;
+	min-height: 2rem;
+	border-radius: 999px;
+	border: 1px solid var(--g-hair-2);
+	background: transparent;
+	color: var(--g-ink-2);
+	cursor: pointer;
+	transition: background 160ms var(--g-ease), color 160ms var(--g-ease), border-color 160ms var(--g-ease);
+}
+.g-step b {
+	display: inline-grid;
+	place-items: center;
+	width: 1.45rem;
+	height: 1.45rem;
+	border-radius: 50%;
+	background: var(--g-code-bg);
+	color: var(--g-ink);
+	font-family: var(--sl-font-mono);
+	font-weight: 500;
+	font-size: 0.75rem;
+}
+.g-step:hover {
+	color: var(--g-ink);
+	border-color: var(--g-axis);
+}
+.g-step[aria-current='true'] {
+	background: var(--g-accent-soft);
+	color: var(--g-ink-strong);
+	border-color: var(--g-accent);
+}
+.g-step[aria-current='true'] b {
+	background: var(--g-accent);
+	color: var(--g-on-accent);
+}
+.g-play {
+	appearance: none;
+	display: inline-grid;
+	place-items: center;
+	width: 2.1rem;
+	height: 2.1rem;
+	border-radius: 50%;
+	border: 1px solid var(--g-hair-2);
+	background: transparent;
+	color: var(--g-ink);
+	cursor: pointer;
+}
+.g-play:hover {
+	border-color: var(--g-axis);
+	background: var(--g-accent-soft);
+}
+.g-play svg {
+	width: 12px;
+	height: 12px;
+	fill: currentColor;
+}
+.g-narr {
+	flex: 1 1 18rem;
+	margin: 0 !important;
+	font-size: 0.95rem;
+	color: var(--g-ink);
+	min-height: 1.5em;
+}
+
+/* ---------- 3D scenes ---------- */
+.g-scene {
+	position: relative;
+}
+.g-scene-canvas {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	border-radius: 10px;
+	overflow: hidden;
+	background: radial-gradient(120% 90% at 50% 0%, color-mix(in oklab, var(--g-surface) 70%, var(--g-page)), var(--g-page));
+	box-shadow: inset 0 0 0 1px var(--g-hair);
+}
+.g-scene-canvas canvas {
+	display: block;
+	width: 100% !important;
+	height: 100% !important;
+	outline: none;
+	touch-action: none;
+}
+.g-scene-canvas .g-scene-fallback {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	padding: 1rem;
+}
+.g-scene-canvas .g-scene-fallback svg {
+	width: 100%;
+	height: 100%;
+}
+.g-scene.is-3d .g-scene-fallback {
+	display: none;
+}
+.g-scene-hint {
+	position: absolute;
+	left: 0.75rem;
+	bottom: 0.6rem;
+	margin: 0;
+	font-size: 0.78rem;
+	color: var(--g-ink-2);
+	pointer-events: none;
+}
+.g-scene-labels {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+.g-scene-labels span {
+	position: absolute;
+	transform: translate(-50%, -100%);
+	padding: 0.12rem 0.42rem;
+	border-radius: 6px;
+	background: color-mix(in oklab, var(--g-surface) 86%, transparent);
+	box-shadow: 0 0 0 1px var(--g-hair);
+	font-size: 0.75rem;
+	color: var(--g-ink);
+	white-space: nowrap;
+}
+
+@media (max-width: 50rem) {
+	.g-fig {
+		padding: 0.9rem 0.8rem 0.85rem;
+		margin-inline: -0.25rem;
+	}
+	.g-fig.is-wide {
+		margin-inline: -0.25rem;
+	}
+}
+@media (forced-colors: active) {
+	.g-plot rect,
+	.g-plot path,
+	.g-diagram rect {
+		forced-color-adjust: auto;
+	}
+}
+
+/* Without JavaScript the plot stays empty: the data table stands in for it */
+@media (scripting: none) {
+	.g-plot {
+		display: none;
+	}
+}
+
+.g-diagram .node.is-hl rect {
+	stroke: var(--g-accent);
+	stroke-width: 2.4;
+}
+.g-diagram .edge-label {
+	font-family: var(--sl-font);
+	font-size: 13.5px;
+	fill: var(--g-ink-2);
+	paint-order: stroke;
+	stroke: var(--g-surface);
+	stroke-width: 4px;
+	stroke-linejoin: round;
+}
+
+/* Phones: figures keep a legible size and scroll sideways instead of shrinking */
+@media (max-width: 50rem) {
+	.g-plot,
+	.g-diagram-scroll {
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+	}
+	.g-plot > svg {
+		min-width: 540px;
+	}
+	.g-diagram-svg {
+		min-width: 680px;
+	}
+}
+
+/* Scene controls act on the 3D view only */
+.g-scene:not(.is-3d) :is(.g-scene-reset, [data-option], .g-seg),
+.g-scene:not(.is-3d) .g-scene-hint {
+	display: none;
+}
+
+/* The share bar under the cost chain of the Performance page */
+.g-diagram .g-cost-track {
+	fill: var(--g-grid);
+}
+.g-diagram .g-cost-seg.seg-a {
+	fill: var(--g-base-2);
+}
+.g-diagram .g-cost-seg.seg-b {
+	fill: var(--g-base);
+}
+.g-diagram .g-cost-seg.hot {
+	fill: var(--g-s2);
+}
+.g-diagram .g-cost-row .lbl {
+	font-size: 12.5px;
+}
+.g-diagram .g-cost-row .t-mono {
+	font-size: 12px;
+}

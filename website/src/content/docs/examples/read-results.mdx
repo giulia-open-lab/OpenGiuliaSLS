@@ -1,0 +1,64 @@
+---
+title: Choose and read outputs
+description: 'Pick the exported quantities in the configuration, then read the Parquet datasets with OutputReader and pandas.'
+sidebar:
+  order: 4
+---
+
+What a run exports is chosen in the `output.fields` list of the configuration, with `<ClassName>.<variable_name>` keys
+from the [catalog](/reference/output/#the-catalog). The template already selects a set; these three are the ones
+read below:
+
+```yaml title="config.example.yml (excerpt)"
+output:
+  directory: outputs/gof
+  formats:
+    parquet:
+      enable: true
+      use_partition_cols: false
+  fields:
+    - Cell_Selection_SSB.best_serving_cell_ID_per_ue
+    - SINR_CSI_RS.effective_sinr_ue_to_cell_dB
+    - Rate_based_on_eff_CSI_RS_SINR.ue_throughput_Mbps
+```
+
+After `python main.py config.example.yml`, open Python in the repository root:
+
+```python
+>>> from giulia.outputs import OutputReader
+>>> reader = OutputReader("outputs/gof")
+>>> reader.datasets()
+['ITU_R_M2135_UMa_uniform_bbu_kpi', 'ITU_R_M2135_UMa_uniform_cell_kpi',
+ 'ITU_R_M2135_UMa_uniform_crsBeam_kpi', 'ITU_R_M2135_UMa_uniform_csiRsBeam_kpi',
+ 'ITU_R_M2135_UMa_uniform_ru_kpi', 'ITU_R_M2135_UMa_uniform_ssbBeam_kpi', 'ITU_R_M2135_UMa_uniform_ue_kpi']
+>>> reader.values("ue_kpi", "Rate_based_on_eff_CSI_RS_SINR.ue_throughput_Mbps", episode=0, step=0).head()
+0    16.795727
+1     5.287922
+2     5.918852
+3     5.345317
+4     3.225059
+```
+
+With pandas, ask only for the columns you need; Parquet reads just those:
+
+```python
+>>> import pandas as pd
+>>> ue = pd.read_parquet("outputs/gof/ITU_R_M2135_UMa_uniform_ue_kpi.parquet", columns=[
+...     "episode_idx", "step_idx", "ue_id",
+...     "Cell_Selection_SSB.best_serving_cell_ID_per_ue",
+...     "SINR_CSI_RS.effective_sinr_ue_to_cell_dB",
+...     "Rate_based_on_eff_CSI_RS_SINR.ue_throughput_Mbps"])
+>>> ue.head()
+   episode_idx  step_idx  ue_id  Cell_Selection_SSB.best_serving_cell_ID_per_ue  SINR_CSI_RS.effective_sinr_ue_to_cell_dB  Rate_based_on_eff_CSI_RS_SINR.ue_throughput_Mbps
+0            0         0      0                                              10                                      11.4                                         16.795727
+1            0         0      1                                              17                                       4.1                                          5.287922
+2            0         0      2                                               0                                       2.0                                          5.918852
+3            0         0      3                                               0                                       1.9                                          5.345317
+4            0         0      4                                               0                                      -1.2                                          3.225059
+>>> len(ue)
+1140
+```
+
+1,140 rows: 570 UEs in each of the two episodes. Index columns are always kept, whatever `fields` says, and each
+dataset has a `.schema.md` next to it listing every column and its type. The repository also has a notebook of reading
+examples, `scripts/read_outputs_examples.ipynb`.

@@ -1,0 +1,104 @@
+---
+title: Performance
+description: Time and memory of one Giulia episode, per stage and per module, for a light and a heavy scenario and both presets.
+---
+
+import EpisodeTimeChart from '../../../components/figures/perf/EpisodeTimeChart.astro';
+import GpuMemoryChart from '../../../components/figures/perf/GpuMemoryChart.astro';
+import ModuleTimeChart from '../../../components/figures/perf/ModuleTimeChart.astro';
+import CostChainDiagram from '../../../components/figures/perf/CostChainDiagram.astro';
+import Stats from '../../../components/Stats.astro';
+
+Giulia is built to sit inside optimization loops, where the cost of one network evaluation is multiplied by every
+evaluation the optimizer asks for. This page measures that cost and shows which modules it comes from.
+
+<Stats
+	items={[
+		{ label: 'Initialization, once per run', value: '2.7–2.9', unit: 's' },
+		{ label: 'One episode, ITU-R M.2135 UMa', value: '0.35', unit: 's' },
+		{ label: 'One episode, 4G/5G multilayer', value: '7.89', unit: 's' },
+		{ label: 'Peak GPU memory, multilayer', value: '10.61', unit: 'GiB' },
+	]}
+/>
+
+## How it was measured
+
+Two scenarios and the two [presets](/reference/architecture/#presets) give four configurations. Each ran as its own
+process, so one run's memory statistics could not leak into the next, and simulated ten episodes of one step each.
+
+- **ITU-R M.2135 UMa**: 19 sites, 57 cells, one layer at 2.0 GHz over 20 MHz with 15 kHz subcarrier spacing, i.e.
+  100 PRBs. One antenna element per cell, the TR 36.814 UMa antenna pattern and no precoder: the beamforming is
+  evaluated in closed form.
+- **3GPP TR 38.901 4G/5G multilayer**: the same 19 sites with two co-located layers, 114 cells, and explicit precoding
+  on both. The 4G layer runs at 2.0 GHz over 20 MHz (100 PRBs) with 8 elements in one column and one beam per cell. The
+  5G layer runs at 3.5 GHz over 100 MHz with 30 kHz spacing (273 PRBs), 32 elements in a 4×8 panel, a DFT codebook, 8
+  SSB and 32 CSI-RS beams per cell.
+- **Both**: 570 static UEs placed uniformly, ten per cell of the UMa layout, downlink only.
+
+The PRB counts follow from bandwidth and subcarrier spacing: TS 36.104 for 20 MHz at 15 kHz, TS 38.104, Section 5.3.2,
+for 100 MHz at 30 kHz. The platform was an Intel Core i9-13900K (24 cores, 32 threads) with 125 GiB of RAM and an
+NVIDIA RTX A6000 (48 GB), on Ubuntu 24.04 with CUDA 13.2, Python 3.11.15 and PyTorch 2.13.0. Every result below is a
+GPU run.
+
+:::caution[The multilayer scenario has changed since]
+These are the settings the benchmark records. On `main`, `3GPPTR38_901_4G_5G_multilayer` builds its 5G layer on a
+separate grid of 19 sites, 200 m apart and 10 m high, around the centre of the 4G layout, with 60 kHz spacing and
+135 PRBs. Its 5G tensors have about half as many PRBs, so the multilayer figures on this page describe the benchmarked
+configuration, not the current one.
+:::
+
+## Execution time
+
+Initialization is paid once per run and does not depend on the scenario or the preset. What repeats is the episode:
+`configure()` builds the UE realization and registers the modules, `run_simulation()` executes them.
+
+<EpisodeTimeChart />
+
+In the UMa scenario the CSI-RS precoded channel costs 15.4 ms per episode and the array steering vectors 0.5 ms. In the
+multilayer one, where each cell's codebook is applied to the channel of each of its antenna elements, the same modules
+cost 2,490 ms and 81 ms: 162 and 155 times more. Precoding alone takes 47% of the module time there, against 25% in UMa.
+The extra antenna dimension also lifts the per-element geometry from 4.8 to 91 ms and fast fading from 1.9 to 58 ms.
+
+`configure()` stays nearly constant, about 0.17 s in UMa and 0.41 s in the multilayer case, because it never runs the
+modelling chain. Its weight is what changes: 48% of a UMa episode, about 5% of a multilayer one.
+
+:::note[The first episode is slower]
+In UMa the first episode's processing takes about 0.32 s against a steady 0.17 s, while the CUDA context starts and
+kernels are compiled and cached. In the multilayer scenario the difference falls to 2 to 5%. When an optimizer times
+its first evaluation, that one is not representative.
+:::
+
+## Memory
+
+The GPU holds the tensors of the beamforming chain, whose size is the product of UEs, cells, antenna elements, beams
+and PRBs. The CSI-RS precoded channel of the multilayer scenario is a single tensor of 273 PRBs × 570 UEs × 1,881 beams
+(32 CSI-RS beams on each of the 57 5G cells plus one on each 4G cell): about 2.9 × 10⁸ coefficients, 1.1 GiB in single
+precision. Several structures of that order coexist while the chain runs, which is how the peak reaches 10.61 GiB.
+
+<GpuMemoryChart />
+
+## Per-module cost
+
+The modular, event-driven design lets the cost be attributed module by module, which is where any optimization of the
+simulator starts.
+
+<CostChainDiagram />
+
+<ModuleTimeChart />
+
+The MAC layers deserve a note. They run once per cell rather than once per network, cell by cell in Python, so the
+GPU cannot parallelize them: together they cost about 0.36 s per multilayer episode (358 ms with GiuliaStd, 354 ms
+with GiuliaMfl). That is the price of registering one event per cell, and it is what lets each cell run on its own
+cadence and decide independently, the property the [energy-saving mechanisms](/reference/energy-efficiency/) rely on.
+
+## What this means in practice
+
+- In the heaviest configuration one network evaluation costs about 7.9 s and holds 5.2 GiB of GPU memory on average,
+  with a 10.6 GiB peak: size optimization campaigns, and the GPU, from those figures.
+- Choose GiuliaMfl when layers can be evaluated independently and memory is the limit. Keep GiuliaStd when results
+  depend on relations across layers, such as inter-frequency handover.
+- Build the `Giulia` object once and run many episodes on it: initialization does not repeat, and configuration stays
+  cheap.
+
+Every configuration ran with exclusive access to the GPU. The absolute times belong to this platform; the comparisons
+between scenarios and presets were measured under identical conditions.

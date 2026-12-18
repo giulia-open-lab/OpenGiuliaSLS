@@ -1,0 +1,38 @@
+---
+/* Active UEs over 24 hours, as a share of the peak hour. */
+import ChartFrame from '../ChartFrame.astro';
+import daily from '../../../data/daily-profile.json';
+import type { LineSpec } from '../../../lib/charts/types';
+
+const spec: LineSpec = {
+	kind: 'line',
+	width: 720,
+	height: 260,
+	margin: { l: 52, r: 18, t: 22, b: 36 },
+	x: daily.hours,
+	xTicks: [0, 3, 6, 9, 12, 15, 18, 21, 24],
+	xFormat: 'hour',
+	yMax: 100,
+	yTicks: [0, 25, 50, 75, 100],
+	yUnit: '%',
+	series: [{ key: 'share', label: 'active UEs, share of the peak', cls: 's1', values: daily.share_percent, area: true }],
+	extra: [{ label: 'active UEs', values: daily.ues, unit: '' }],
+	marks: [
+		{ x: 6, label: '06:00, low load' },
+		{ x: 21, label: '21:00, peak' },
+	],
+	label: 'Line of the share of active UEs over the 24 hours of a day, lowest at 05:00 and 06:00, highest at 21:00 and 22:00.',
+	views: [{ key: 'all' }],
+};
+---
+
+<ChartFrame
+	spec={spec}
+	title="Active users over a day"
+	sub={`Share of the peak hour, ${daily.ues_per_cell_at_peak} UEs per cell at the peak: up to ${Math.max(...daily.ues)} UEs on ${daily.cells} cells.`}
+	table={{ head: ['Hour', 'Share of the peak (%)', 'Active UEs'], rows: daily.hours.slice(0, 24).map((h, i) => [`${String(h).padStart(2, '0')}:00`, daily.share_percent[i], daily.ues[i]]) }}
+	wide
+>
+	The hourly proportions follow the measurements of the EARTH project. ComBO is evaluated at the two marked hours: 06:00,
+	when the network carries an eighth of its peak, and 21:00, its busiest hour.
+</ChartFrame>

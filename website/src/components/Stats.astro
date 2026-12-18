@@ -1,0 +1,21 @@
+---
+/* Stat tiles: a label in sentence case, then the value with its unit. */
+interface Props {
+	items: { label: string; value: string; unit?: string }[];
+}
+const { items } = Astro.props;
+---
+
+<div class="g-stats not-content">
+	{
+		items.map((item) => (
+			<div class="g-stat">
+				<span class="g-stat-label">{item.label}</span>
+				<span class="g-stat-value">
+					{item.value}
+					{item.unit && <small>{item.unit}</small>}
+				</span>
+			</div>
+		))
+	}
+</div>

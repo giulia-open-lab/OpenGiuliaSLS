@@ -1,0 +1,54 @@
+---
+/* The centralized Hypercell framework: reports and models in, a digital twin, an offline search, a configuration out. */
+import Diagram from '../../diagram/Diagram.astro';
+import DNode from '../../diagram/DNode.astro';
+import DEdge from '../../diagram/DEdge.astro';
+import { edge, rounded, arrowhead, type Box } from '../../../lib/diagram';
+
+const W = 880, H = 330;
+const b = (x: number, y: number, w = 168, h = 62): Box => ({ x, y, w, h });
+const N = {
+	cells: b(36, 134, 176, 70), haps: b(240, 134), twin: b(458, 134, 180), opt: b(690, 134, 160),
+};
+const e = { ch: edge(N.cells, N.haps), ht: edge(N.haps, N.twin), to: edge(N.twin, N.opt) };
+const backPts: [number, number][] = [[N.opt.x + N.opt.w / 2, N.opt.y + N.opt.h], [N.opt.x + N.opt.w / 2, 262], [N.cells.x + N.cells.w / 2, 262], [N.cells.x + N.cells.w / 2, N.cells.y + N.cells.h]];
+const back = { d: rounded(backPts, 14), arrow: arrowhead(backPts) };
+const story = [
+	{ step: 1, dur: 3200, cap: 'Every terrestrial cell is paired with the Hypercell and forwards its UEs\' RSRP reports.', ev: [[0, 'active', ['cells']], [500, 'move', 'cells>haps'], [1100, 'active', ['haps']]] },
+	{ step: 2, dur: 3400, cap: 'The Hypercell aggregates reports and per-cell models into a digital twin of the network.', ev: [[0, 'move', 'haps>twin'], [600, 'active', ['twin']], [900, 'check', 'twin', 'a Giulia instance']] },
+	{ step: 3, dur: 3600, cap: 'For a target hour, the twin forecasts the load and the optimizer searches offline.', ev: [[0, 'move', 'twin>opt'], [600, 'active', ['opt', 'twin']], [1000, 'check', 'opt', 'ComBO']] },
+	{ step: 4, dur: 3400, cap: 'The best carrier-state configuration is deployed and stays for the whole hour.', ev: [[0, 'move', 'opt>cells'], [900, 'active', ['cells']]] },
+];
+---
+
+<Diagram
+	title="Optimizing carrier states centrally"
+	sub="Nothing is tried on the live network: every candidate is evaluated in the twin."
+	width={W}
+	height={H}
+	label="Terrestrial cells send reports to the Hypercell, which builds a digital twin of the network in Giulia; an offline optimizer searches carrier-state configurations in the twin for a target hour, and the chosen configuration is deployed back to the cells."
+	story={story}
+	steps={[
+		{ step: 1, label: 'Report' },
+		{ step: 2, label: 'Twin' },
+		{ step: 3, label: 'Search' },
+		{ step: 4, label: 'Deploy' },
+	]}
+	wide
+>
+	<DEdge edge="cells>haps" d={e.ch.d} arrow={e.ch.arrow} />
+	<DEdge edge="haps>twin" d={e.ht.d} arrow={e.ht.arrow} />
+	<DEdge edge="twin>opt" d={e.to.d} arrow={e.to.arrow} />
+	<DEdge edge="opt>cells" d={back.d} arrow={back.arrow} dashed />
+	<text class="edge-label" x={W / 2} y="286" text-anchor="middle">one configuration per hour: which carriers stay on</text>
+	<DNode id="cells" {...N.cells} title="114 terrestrial cells" sub="4G coverage, 5G capacity" tone="1" />
+	<DNode id="haps" {...N.haps} title="HAPS Hypercell" sub="covers the whole area" tone="soft" />
+	<DNode id="twin" {...N.twin} title="Digital twin" sub="reports, models, Giulia" tone="1" />
+	<DNode id="opt" {...N.opt} title="Offline search" sub="one state per cell" tone="2" />
+
+	<Fragment slot="caption">
+		Because the Hypercell keeps the whole area covered, terrestrial coverage cells may switch off too, not only capacity
+		cells. The output of the search is a complete configuration, not a decision rule: an offline search for one operating
+		condition, evaluated without touching the operational network.
+	</Fragment>
+</Diagram>

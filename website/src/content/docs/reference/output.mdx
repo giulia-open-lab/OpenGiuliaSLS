@@ -1,0 +1,218 @@
+---
+title: Output and SaveAble
+description: 'How modules declare what they expose, how the registry, catalog, monitor and export work, and how to read the Parquet results back.'
+---
+
+import PipelineDiagram from '../../../components/figures/output/PipelineDiagram.astro';
+import AnatomyDiagram from '../../../components/figures/output/AnatomyDiagram.astro';
+import StorageChart from '../../../components/figures/output/StorageChart.astro';
+import ReadCostChart from '../../../components/figures/output/ReadCostChart.astro';
+
+Every module of the chain computes its own quantities, from distances to precoded channels, measurements, rates and
+power, and each study needs a different handful of them. A central output module that reaches into every class would
+break whenever a class changed, and would decide on its own what can be observed. Giulia inverts that responsibility:
+**each module declares which of its variables it exposes**, and the framework finds and collects them. That one
+declaration then serves three purposes: writing files at the end of a run, reading values live while it runs, and
+listing what can be observed at all.
+
+## Declaring a quantity
+
+A class becomes observable by inheriting from `Saveable`, calling the base constructor, and returning the **names**
+of the attributes it exposes from `expose_variables()`. Nothing else needs to know: no list to update, no exporter to
+extend.
+
+```python
+from typing import List
+from giulia.outputs.saveable import Saveable
+
+class MyClass(Saveable):
+    def __init__(self, simulation_config_obj, ue_deployment_obj):
+        super().__init__()          # registers the object with the active registry
+        self.my_value_per_ue = None
+
+    def process(self, rescheduling_us=-1):
+        self.my_value_per_ue = ...  # kept current by the scheduled process()
+        return rescheduling_us
+
+    def expose_variables(self) -> List[str]:
+        return ["my_value_per_ue"]
+
+    @property
+    def label(self) -> str:
+        return "ue_kpi"             # one row per UE in the output
+```
+
+Names, not values: the framework reads each attribute when it collects, so the list must stay fixed while the
+process methods keep the values current. Declaring makes a quantity collectable; the event schedule keeps it fresh.
+A class must also be built, and its `process()` registered as an event, or its value is never produced.
+
+Optional methods make the output self-describing:
+
+| Method | What it adds |
+| --- | --- |
+| `label` | the entity every variable of the class describes: `ue_kpi`, `cell_kpi`, `ru_kpi`, `bbu_kpi`… |
+| `expose_variable_labels()` | a label per variable, when one class produces quantities of different entities |
+| `variable_types()` | the exported type, when inferring it from the values would be ambiguous |
+| `expose_variable_column_prefixes()` | names for the columns of a 2-D value: `.cell0`, `.beam0` instead of `.0` |
+| `expose_variable_descriptions()` | a sentence per variable, shown in the catalog |
+
+## The registry
+
+Registration is automatic: the base constructor adds the object to the registry of the running simulation. The
+registry keeps **one entry per class name**, and a new instance replaces the previous one, which is exactly right
+when `configure()` rebuilds the dynamic modules at each episode. It also means two instances of one class cannot be
+observed together, so Giulia derives a subclass per purpose, often with no new code:
+
+```python
+class Antenna_Array_BS(Antenna_Array):
+    pass
+
+class Antenna_Array_UE(Antenna_Array):
+    pass
+```
+
+The class name then prefixes every exported column, which makes the output speak for itself:
+`RSRP_CRS_no_fast_fading.rsrp_ue_to_cell_dBm` and `RSRP_SSB_no_fast_fading.rsrp_ue_to_cell_dBm` are the same
+attribute of two classes, one resolved per cell, the other per beam. Every key has the form
+`<ClassName>.<variable_name>`, the same in the catalog, in the configuration, in the monitor and in the files.
+
+**One registry per execution context.** A process-wide registry would let parallel simulations overwrite each other's
+entries; in practice each simulation thread has its own. A new thread starts empty, so a monitor thread must be handed
+the simulation's registry with `Saveable.share_registry()`, shared, not copied, so modules rebuilt at each episode stay
+visible. Separate processes cannot share it at all: they need the files, or explicit inter-process communication.
+
+**Suspending registration.** Auxiliary simulations, such as the one the cell pairing runs inside the constructor, use
+the same classes and would overwrite the real entries, so they suspend registration. The state is a single flag, not a
+stack: restore the state you found, never assume it was on.
+
+```python
+saveable_was_enabled = Saveable.is_enabled()
+try:
+    Saveable.disable()
+    ...  # auxiliary objects stay out of the registry
+finally:
+    Saveable.enable() if saveable_was_enabled else Saveable.disable()
+```
+
+## The catalog
+
+What can be observed is known only at run time, because it depends on which modules a preset builds. The script
+`scripts/generate_saveable_catalog.py` runs a minimal simulation per preset, one episode of one step with exports and
+plots off, each in its own process, and writes every key with its description into a Markdown catalog. It contains no
+knowledge of the modules: it records what they declare, so the catalog follows the code. A key available in one preset
+may be missing from another, which is why the catalog is kept per preset.
+
+```text title="docs/output-saveable/saveable-catalog.md (excerpt)"
+## Standard preset — `GiuliaStd`
+
+### `Rate_based_on_eff_CSI_RS_SINR`
+- `Rate_based_on_eff_CSI_RS_SINR.ue_throughput_Mbps`
+  - Downlink throughput achieved by each UE, measured in megabits per second (Mbps), computed using the
+    Shannon capacity formula and the effective SINR over all PRBs assigned to that UE.
+- `Rate_based_on_eff_CSI_RS_SINR.ue_flag_satisfied`
+  - Binary flag per UE indicating whether the UE's throughput requirement (target rate) was satisfied.
+- `Rate_based_on_eff_CSI_RS_SINR.cell_throughput_Mbps`
+  - Total downlink throughput achieved by each cell, measured in megabits per second (Mbps). Represents
+    the aggregated data rate across all scheduled UEs served by that cell.
+```
+
+## From declaration to file
+
+<PipelineDiagram />
+
+A label routes a variable to a dataset; the per-variable labels take precedence over the class label, and a variable
+with neither goes to a `generic` dataset, where its value is kept whole for each step. Entity datasets expand the first
+dimension of each value into one row per entity, and check at export that all their variables agree on it: a variable
+that does not is dropped with a warning. A label nobody used before simply creates a new dataset, which is how the
+power model added `ru_kpi` and `bbu_kpi` without a change to the output code.
+
+<AnatomyDiagram />
+
+## Formats
+
+Two formats can be enabled, one, both or neither. The legacy **NPZ** archive holds a fixed set of 40 core KPIs,
+stacked across episodes; it is kept for older scripts and regression baselines, but new quantities never reach it
+without code changes. **Parquet** holds everything declared through SaveAble, one dataset per label, binary,
+columnar, typed and compressed. In the measured run the 40 NPZ KPIs became 318 Parquet columns in 7 datasets: the same
+information, at a finer and explicit granularity.
+
+<StorageChart />
+
+<ReadCostChart />
+
+Parquet files are written once and not edited in place, and need a library to inspect, but Giulia's outputs are large,
+written at the end and read many times: the trade-off fits.
+
+Each dataset comes with a `<dataset>.schema.md` sidecar listing its columns, their types and which are indices, so a
+result stays readable without the configuration that produced it. With `use_partition_cols: false` each label gives one
+file, `<project>_ue_kpi.parquet`, with episode and step as columns. With `true` it gives a folder partitioned as
+`episode_idx=0/step_idx=0/part-0.parquet`, faster when single realizations are read again and again, and optionally
+packed into one `.gof` archive (a ZIP container). The same readers work on both layouts.
+
+## Reading results
+
+Datasets are standard Parquet, readable with pandas, PyArrow, Polars, DuckDB or Spark. Giulia's own `OutputReader`,
+in `giulia/outputs/read_outputs.py`, lists datasets and their quantities and reads one quantity, whole or for one
+realization. Run on the outputs of the [first simulation](/start/first-simulation/), it gives:
+
+```python
+>>> from giulia.outputs import OutputReader
+>>> reader = OutputReader("outputs/gof")
+>>> reader.datasets()
+['ITU_R_M2135_UMa_uniform_bbu_kpi', 'ITU_R_M2135_UMa_uniform_cell_kpi',
+ 'ITU_R_M2135_UMa_uniform_crsBeam_kpi', 'ITU_R_M2135_UMa_uniform_csiRsBeam_kpi',
+ 'ITU_R_M2135_UMa_uniform_ru_kpi', 'ITU_R_M2135_UMa_uniform_ssbBeam_kpi', 'ITU_R_M2135_UMa_uniform_ue_kpi']
+>>> reader.column("ue_kpi", "Rate_based_on_eff_CSI_RS_SINR.ue_throughput_Mbps").shape
+(1140,)
+>>> reader.values("ue_kpi", "Rate_based_on_eff_CSI_RS_SINR.ue_throughput_Mbps", episode=0, step=0).head(3)
+0    16.795727
+1     5.287922
+2     5.918852
+```
+
+A dataset can be named by its unique suffix, `ue_kpi`. With pandas, read only the columns you need:
+
+```python
+>>> import pandas as pd
+>>> df = pd.read_parquet("outputs/gof/ITU_R_M2135_UMa_uniform_cell_kpi.parquet")
+>>> df.head(3)
+   episode_idx  step_idx  cell_id  Cell_Selection_SSB.ues_per_cell BaseStations.cell_radio_unit_statuses  BaseStations.prb_usage_per_cell  Rate_based_on_eff_CSI_RS_SINR.cell_throughput_Mbps
+0            0         0        0                                9                                active                              1.0                                           42.833859
+1            0         0        1                               10                                active                              1.0                                           67.024533
+2            0         0        2                               15                                active                              1.0                                           72.173695
+>>> df.dtypes
+episode_idx                                            uint64
+step_idx                                               uint64
+cell_id                                                uint64
+Cell_Selection_SSB.ues_per_cell                         int64
+BaseStations.cell_radio_unit_statuses                     str
+BaseStations.prb_usage_per_cell                       float64
+Rate_based_on_eff_CSI_RS_SINR.cell_throughput_Mbps    float64
+```
+
+A per-UE, per-cell quantity keeps one row per UE and spreads the cells over columns with the declared prefix:
+`RSRP_CRS_no_fast_fading.rsrp_ue_to_cell_dBm.cell0`, `.cell1`, and so on, which is why the per-UE dataset is the widest.
+
+## The monitor
+
+`Monitor`, in `giulia/outputs/monitor.py`, reads a list of keys while the simulation runs. It polls them with
+`Saveable.get()` on a background daemon thread, every `poll_interval` seconds (one by default), and keeps the latest
+values for `Monitor.get()`. It is built on the simulation thread, so it can capture that thread's registry and share it
+with its own; a `threading.Event` tells it when to stop. Keys that were never available are reported, not silently
+ignored.
+
+```python title="main.py (excerpt)"
+from giulia.outputs.monitor import Monitor
+
+stop_event = threading.Event()
+monitor = Monitor(['Cell_Selection_SSB.best_serving_cell_ID_per_ue'], stop_event, poll_interval=1.0)
+monitor_thread = monitor.start()   # polls on a background thread
+run_giulia()                       # the simulation stays on the main thread, then sets stop_event
+monitor_thread.join()
+print(monitor.get())               # the last values read
+```
+
+The same mechanism gives external programs the network state without depending on Giulia's internals: an agent that
+reads declared keys keeps working when the modelling chain changes, and a newly exposed quantity is readable at once.
+For a single value, `Saveable.get("MyClass.my_value_per_ue")` reads the registry directly, and `Saveable.catalog()`
+lists the keys available in this run.
