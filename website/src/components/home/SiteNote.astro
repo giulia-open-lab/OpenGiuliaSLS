@@ -1,0 +1,30 @@
+---
+/* The closing note of the home page: how this first version of the site was made, and its authors. */
+const AUTHORS = [
+	{ name: 'Matteo Bernabè', email: 'matteo.bernabe@iteam.upv.es' },
+	{ name: 'David López-Pérez', email: 'd.lopez@iteam.upv.es' },
+];
+---
+
+<section class="piece-note" aria-labelledby="g-note-h">
+	<div class="g-note">
+		<h2 id="g-note-h">About this site</h2>
+		<p>
+			This is an alpha version. Its design was made with Claude, to get a first version online quickly: a draft to look at,
+			to see what the documentation needs and how it should work. A design made by people will follow.
+		</p>
+		<p>
+			The content is not invented: the numbers, ideas and explanations come from manuals, documentation and research
+			written by people, and from runs of Giulia itself.
+		</p>
+		<p class="g-note-authors">
+			Authors:{' '}
+			{AUTHORS.map((a, i) => (
+				<>
+					{i > 0 && ' and '}
+					{a.name}, <a href={`mailto:${a.email}`}>{a.email}</a>
+				</>
+			))}
+		</p>
+	</div>
+</section>

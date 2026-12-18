@@ -978,6 +978,36 @@
 	color: var(--g-ink-2);
 }
 
+/* Closing note: how the site was made, and its authors */
+.g-home .ts-flow > .piece-note {
+	margin-block-start: clamp(4rem, 9vw, 9rem);
+	grid-template-areas: '. note note note note .';
+	align-items: start;
+}
+.g-note {
+	grid-area: note;
+	display: grid;
+	gap: 0.7rem;
+	max-inline-size: 62ch;
+	padding: 1.2rem 1.4rem 1.3rem;
+	background: var(--g-surface);
+	border: 1px solid var(--g-hair);
+	border-radius: var(--g-radius-sm);
+	font-size: 0.95rem;
+	line-height: 1.55;
+	color: var(--g-ink-2);
+}
+.g-home .g-note h2 {
+	font-family: var(--sl-font);
+	font-size: 1rem;
+	font-weight: 600;
+	letter-spacing: normal;
+	color: var(--g-ink-strong);
+}
+.g-note-authors {
+	color: var(--g-ink);
+}
+
 /* ---------- Narrow screens ---------- */
 @media (max-width: 900px) {
 	.g-home .ts-script {
@@ -1017,6 +1047,10 @@
 	}
 	.g-home .ts-flow > .piece-8 {
 		grid-template-areas: 'heading' 'records' 'action';
+	}
+	.g-home .ts-flow > .piece-note {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas: 'note';
 	}
 	.g-home .ts-flow > .piece-4 {
 		grid-template-columns: minmax(0, 1fr);
