@@ -21,6 +21,17 @@ To run the simulator, use the 'main.py' function and select the desired use case
 
 ---
 
+### Documentation website
+
+The documentation is at <https://giulia-open-lab.github.io/OpenGiuliaSLS/>; its source is in [`website/`](website/).
+
+This is an alpha version of the site. Its design was made with Claude, to get a first version online quickly: a draft
+to look at, to see what the documentation needs and how it should work. A design made by people will follow. The
+content is not invented: the numbers, ideas and explanations come from manuals, documentation and research written by
+people, and from runs of Giulia itself.
+
+Authors: Matteo Bernabè (matteo.bernabe@iteam.upv.es) and David López-Pérez (d.lopez@iteam.upv.es).
+
 ### Dependencies
 This simulator is using Sionna 2 by NVIDIA (PyTorch-based), which requires PyTorch 2.9+ and Python 3.11+.
 
