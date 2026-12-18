@@ -1,6 +1,6 @@
 # Giulia
 
-[![Documentation](https://a11ybadges.com/badge?text=Documentation&logo=book-open)](http://158.42.160.122/)
+[![Documentation](https://a11ybadges.com/badge?text=Documentation&logo=book-open)](https://giulia-open-lab.github.io/OpenGiuliaSLS/)
 [![License](https://a11ybadges.com/badge?text=License&logo=shield)](https://github.com/david-lopez-perez/Giulia/blob/main/LICENSE)
 
 [![Matrix](https://a11ybadges.com/badge?logo=matrix)](https://matrix.to/#/!hbiCQOdYflhWRcHwyT:matrix.org?via=matrix.org)
