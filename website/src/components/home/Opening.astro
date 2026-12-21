@@ -1,6 +1,6 @@
 ---
-/* The opening: one sentence off centre with the name slightly larger, the section links beside it, the template's
-   first lines as a sample that opens in place into the run it produced, and the main action. */
+/* The opening: one sentence off centre with the name slightly larger, the section links beside it, the command that
+   runs the template as a sample that opens in place into the run it produced, and the main action. */
 import RunMap from './RunMap.astro';
 import { href } from '../../site.mjs';
 ---
@@ -17,12 +17,8 @@ import { href } from '../../site.mjs';
 	<p class="context">Each user’s channel, each cell’s power, in 3GPP and ITU-R scenarios. Developed at UPV for research on optimization and energy saving.</p>
 	<div class="work">
 		<div class="g-sample">
-			<p class="g-sample-name">config.example.yml</p>
-			<pre><code><span class="k">args:</span>
-  <span class="k">preset:</span> <span class="v">'GiuliaStd'</span>
-  <span class="k">scenario_model:</span> <span class="v">'ITU_R_M2135_UMa'</span>
-  <span class="k">ue_distribution:</span> <span class="v">'uniform'</span>
-  <span class="k">snapshots:</span> <span class="v">2</span></code></pre>
+			<p class="g-sample-name">From the repository root</p>
+			<pre><code><span class="p">$</span> python main.py config.example.yml</code></pre>
 			<button type="button" class="g-sample-open" aria-expanded="false" aria-controls="the-run">
 				<span>Show the run it produced</span>
 				<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5 6 8.5 10 4.5" /></svg>

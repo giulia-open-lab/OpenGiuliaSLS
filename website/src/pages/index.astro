@@ -1,17 +1,19 @@
 ---
-/* The home page. Starlight's frame (header, search, theme, footer) around the taste-skill "script" opening and its
-   story: the result, the cost of fidelity, an edit and its effect, one value followed into a file, what each episode
-   rebuilds, the flag pitfall, the network of the ComBO study, and the run read back. */
+/* The home page. Starlight's frame (header, search, theme, footer) around the taste-skill "script" opening and a short
+   story: the run the template produces, five block diagrams of the reference manual, time and memory, the network of
+   the ComBO study, and the simulator built from Python. */
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import Opening from '../components/home/Opening.astro';
-import SiteViews from '../components/home/SiteViews.astro';
-import EditSample from '../components/home/EditSample.astro';
-import ColumnDetail from '../components/home/ColumnDetail.astro';
-import Lifecycle from '../components/home/Lifecycle.astro';
-import FlagCheck from '../components/home/FlagCheck.astro';
-import NetworkScene from '../components/scenes/NetworkScene.astro';
-import ReadBack from '../components/home/ReadBack.astro';
+import Highlight from '../components/home/Highlight.astro';
+import Speed from '../components/home/Speed.astro';
+import FromPython from '../components/home/FromPython.astro';
 import SiteNote from '../components/home/SiteNote.astro';
+import ArchitectureDiagram from '../components/figures/arch/ArchitectureDiagram.astro';
+import ChannelDiagram from '../components/figures/models/ChannelDiagram.astro';
+import EventDiagram from '../components/figures/arch/EventDiagram.astro';
+import ShutdownDiagram from '../components/figures/energy/ShutdownDiagram.astro';
+import DedaloDiagram from '../components/figures/arch/DedaloDiagram.astro';
+import NetworkScene from '../components/scenes/NetworkScene.astro';
 import { href } from '../site.mjs';
 import '../styles/kit-menu.css';
 import '../styles/home.css';
@@ -31,11 +33,41 @@ import '../styles/home.css';
 	<div class="not-content g-home">
 		<Opening />
 		<div class="ts-flow">
-			<SiteViews />
-			<EditSample />
-			<ColumnDetail />
-			<Lifecycle />
-			<FlagCheck />
+			<Highlight id="g-run-h" heading="Built once, then run step by step" page="/reference/architecture/" pageTitle="Architecture">
+				<Fragment slot="text">
+					A configuration file picks the scenario. Giulia builds the network once, then repeats the same chain at every step:
+					geometry, channel, radio resources and results.
+				</Fragment>
+				<ArchitectureDiagram />
+			</Highlight>
+			<Highlight id="g-channel-h" heading="Channels from the 3GPP and ITU-R models" page="/reference/models/" pageTitle="Models and channels" side="wide">
+				<Fragment slot="text">
+					Five families of standard models, from urban macro cells to aerial users and HAPS. Only the large-scale part changes
+					between them: fading and precoding are shared.
+				</Fragment>
+				<ChannelDiagram />
+			</Highlight>
+			<Highlight id="g-events-h" heading="Every module keeps its own time" page="/reference/processing/" pageTitle="Processing and events" side="end">
+				<Fragment slot="text">
+					Each module is an event in one queue and says when it should run next, so fast and slow processes share one network.
+				</Fragment>
+				<EventDiagram />
+			</Highlight>
+			<Speed />
+			<Highlight id="g-energy-h" heading="Cells can sleep when traffic is low" page="/reference/energy-efficiency/" pageTitle="Energy efficiency" side="wide">
+				<Fragment slot="text">
+					A capacity cell switches off when it and its partner carry little traffic, and wakes up when the partner gets busy
+					again.
+				</Fragment>
+				<ShutdownDiagram />
+			</Highlight>
+			<Highlight id="g-dedalo-h" heading="An optimizer can steer it from outside" page="/reference/dedalo/" pageTitle="Dedalo">
+				<Fragment slot="text">
+					An external program changes the running network only through Dedalo, at the moments Giulia allows, and reads the
+					results back as the run goes.
+				</Fragment>
+				<DedaloDiagram />
+			</Highlight>
 			<section class="piece-7" aria-labelledby="g-study-h">
 				<h2 class="heading" id="g-study-h">A study built on it: ComBO</h2>
 				<div class="work">
@@ -48,7 +80,7 @@ import '../styles/home.css';
 					</NetworkScene>
 				</div>
 			</section>
-			<ReadBack />
+			<FromPython />
 			<SiteNote />
 		</div>
 	</div>

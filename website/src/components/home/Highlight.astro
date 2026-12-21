@@ -1,0 +1,21 @@
+---
+/* One block diagram of the reference manual, shown on the home page: a heading, one plain sentence, the diagram and
+   the link to the page it comes from. The diagram's own title and caption stay on that page. */
+import { href } from '../../site.mjs';
+
+interface Props {
+	id: string; // id of the heading
+	heading: string;
+	page: string; // site path of the manual page, such as '/reference/architecture/'
+	pageTitle: string;
+	side?: 'start' | 'end' | 'wide'; // the words beside the diagram, at its start or end, or above it at full width
+}
+const { id, heading, page, pageTitle, side = 'start' } = Astro.props;
+---
+
+<section class:list={['g-highlight', `is-${side}`]} aria-labelledby={id}>
+	<h2 class="heading" id={id}>{heading}</h2>
+	<p class="context"><slot name="text" /></p>
+	<p class="action"><a href={href(page)}>{pageTitle} in the reference manual</a></p>
+	<div class="work"><slot /></div>
+</section>

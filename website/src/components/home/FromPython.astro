@@ -1,0 +1,35 @@
+---
+/* The closing action: the simulator built from Python in a few lines and the line they print, then the guide.
+   The script was run as shown, from the repository root. */
+import { href } from '../../site.mjs';
+
+// Each line of the script, with its comment
+const script: [string, string?][] = [
+	['import numpy as np'],
+	['from examples.giulia_EV import get_giulia_class'],
+	[''],
+	['Giulia = get_giulia_class("GiuliaStd")'],
+	['g = Giulia("GiuliaStd", "ITU_R_M2135_UMa")', '19 sites, 57 cells, 570 UEs'],
+	[''],
+	['g.configure(0, 1e6)', 'episode 0, lasting one second'],
+	['rate = np.asarray(g.run_simulation(0, 1e6))', 'throughput of each UE, in Mbps'],
+	['print(f"{rate.size} UEs, mean {rate.mean():.2f} Mbps")'],
+];
+const column = Math.max(...script.filter(([, note]) => note).map(([code]) => code.length)) + 4; // where comments start
+---
+
+<section class="g-python" aria-labelledby="g-python-h">
+	<h2 class="heading" id="g-python-h">Or build it from Python</h2>
+	<p class="context">Saved in the repository root, these lines build the same network and simulate one second of its first episode.</p>
+	<div class="work g-sample">
+		<p class="g-sample-name">first_step.py</p>
+		<pre><code>{script.map(([code, note], i) => (
+			<>{note ? <>{code.padEnd(column)}<span class="c"># {note}</span></> : code}{i < script.length - 1 && '\n'}</>
+		))}</code></pre>
+		<p class="g-sample-name g-sample-run"><span class="p">$</span> python first_step.py</p>
+		<pre class="g-sample-out"><code>570 UEs, mean 7.70 Mbps</code></pre>
+	</div>
+	<div class="action">
+		<a class="ts-button" href={href('/start/')}>Get started</a>
+	</div>
+</section>

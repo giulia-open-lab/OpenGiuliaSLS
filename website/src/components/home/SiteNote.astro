@@ -22,7 +22,7 @@ const AUTHORS = [
 			{AUTHORS.map((a, i) => (
 				<>
 					{i > 0 && ' and '}
-					{a.name}, <a href={`mailto:${a.email}`}>{a.email}</a>
+					<span class="g-note-name">{a.name}</span>, <a href={`mailto:${a.email}`}>{a.email}</a>
 				</>
 			))}
 		</p>

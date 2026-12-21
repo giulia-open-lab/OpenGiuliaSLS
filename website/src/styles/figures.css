@@ -395,6 +395,11 @@
 	cursor: pointer;
 	width: fit-content;
 }
+@media (pointer: coarse) {
+	.g-table-toggle summary {
+		padding-block: 0.7rem;
+	}
+}
 .g-table-toggle table {
 	margin-top: 0.5rem;
 	font-size: 0.82rem;
@@ -430,6 +435,13 @@
 	font-family: var(--sl-font-mono);
 	font-size: 13px;
 	fill: var(--g-ink-2);
+}
+/* A note under a node stays readable where an edge passes behind it */
+.g-diagram .node .node-note {
+	paint-order: stroke;
+	stroke: var(--g-surface);
+	stroke-width: 4px;
+	stroke-linejoin: round;
 }
 .g-diagram .node .t-strong {
 	font-weight: 600;
