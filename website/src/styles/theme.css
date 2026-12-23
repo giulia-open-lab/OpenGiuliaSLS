@@ -1,252 +1,456 @@
 /* Giulia theme.
-   Dark is the night style (dusk blue, lamp amber for chrome, validated dark series);
-   light is the house style (warm paper, white panels, one colour per role).
-   Every figure reads the --g-* tokens, so both themes come from one set of rules. */
+   One idea in both themes: white paper by day, a night ground in the dark, ink for text and chrome,
+   and one yellow for what matters on a page. Every figure reads the --g-* tokens, so both themes
+   come from one set of rules. */
 
 /* ---------- Night: Starlight's default theme ---------- */
 :root,
 ::backdrop {
-	--g-page: #1c2439;
-	--g-sky: #171f32;
-	--g-surface: #242d46; /* figure panels: the surface the dark series were validated on */
-	--g-raise: #2e3856;
-	--g-ink: #d8deea;
-	--g-ink-strong: #eef1f7;
-	--g-ink-2: #a2abbf;
-	--g-ink-3: #8a93a8;
-	--g-hair: rgba(170, 190, 235, 0.16);
-	--g-hair-2: rgba(170, 190, 235, 0.3);
-	--g-grid: rgba(170, 190, 235, 0.09);
-	--g-axis: rgba(170, 190, 235, 0.3);
-	--g-accent: #e6c380; /* lamp amber, for chrome only: never for data or running text */
-	--g-accent-soft: rgba(230, 195, 128, 0.13);
-	--g-on-accent: #1c2439;
-	--g-s1: #5ba6dd; /* first variant */
-	--g-s2: #cf8d61; /* second variant */
-	--g-base: #d0d5de; /* main baseline: in the dark the most visible grey is the lightest */
-	--g-base-2: #707788; /* secondary baseline, dashed when a line */
-	--g-bad: #d97b83;
-	--g-ok: #8fc69d;
+	--g-page: #101418;
+	--g-sky: #101418;
+	--g-surface: #101418; /* figure panels: the surface the dark series were validated on */
+	--g-raise: #182028;
+	--g-ink: #e8ecf0;
+	--g-ink-strong: #f6f8fa;
+	--g-ink-2: #9ba7b3;
+	--g-ink-3: #74808c;
+	--g-hair: #2b333c;
+	--g-hair-2: #47505a;
+	--g-grid: #252d36;
+	--g-axis: #47505a;
+	--g-accent: #f6f8fa; /* ink, for chrome only: never for data */
+	--g-accent-soft: #182028;
+	--g-on-accent: #101418;
+	--g-mark: #ffd84a; /* the one yellow: the step, the block or the figure that matters */
+	--g-on-mark: #101418;
+	--g-s1: #338ced; /* first variant */
+	--g-s2: #e76624; /* second variant */
+	--g-base: #c3cad2; /* main baseline: in the dark the most visible grey is the lightest */
+	--g-base-2: #6b7682; /* secondary baseline, dashed when a line */
+	--g-bad: #ff8f87;
+	--g-ok: #0aac23;
 	--g-sky-object: #94c4db; /* what flies: the platform of the non-terrestrial layer */
-	--g-code-bg: rgba(150, 175, 255, 0.08);
-	--g-shadow: 0 1px 0 rgba(0, 0, 0, 0.22), 0 10px 30px rgba(6, 10, 22, 0.28);
-	--g-glow-page: radial-gradient(120% 60% at 50% 115%, rgba(224, 168, 114, 0.1), transparent 60%);
+	--g-code-bg: #182028;
+	--g-shadow: none;
+	--g-glow-page: none;
 
 	/* Starlight mapping */
 	--sl-color-white: var(--g-ink-strong);
-	--sl-color-gray-1: #d8deea;
-	--sl-color-gray-2: #b9c1d1;
-	--sl-color-gray-3: #8a93a8;
-	--sl-color-gray-4: #5d6782;
-	--sl-color-gray-5: #343e5c;
-	--sl-color-gray-6: #20283e;
+	--sl-color-gray-1: #e8ecf0;
+	--sl-color-gray-2: #c9d0d8;
+	--sl-color-gray-3: #9ba7b3;
+	--sl-color-gray-4: #6b7682;
+	--sl-color-gray-5: #2b333c;
+	--sl-color-gray-6: #182028;
 	--sl-color-black: var(--g-page);
-	--sl-color-accent-low: #3a3628;
+	--sl-color-accent-low: #182028;
 	--sl-color-accent: var(--g-accent);
-	--sl-color-accent-high: #f0dcb2;
+	--sl-color-accent-high: var(--g-ink-strong);
 	--sl-color-text: var(--g-ink);
 	--sl-color-text-accent: var(--g-ink-strong);
 	--sl-color-text-invert: var(--g-on-accent);
 	--sl-color-bg: var(--g-page);
-	--sl-color-bg-nav: var(--g-sky);
-	--sl-color-bg-sidebar: var(--g-sky);
+	--sl-color-bg-nav: var(--g-page);
+	--sl-color-bg-sidebar: var(--g-page);
 	--sl-color-bg-inline-code: var(--g-code-bg);
 	--sl-color-bg-accent: var(--g-accent);
-	--sl-color-hairline-light: var(--g-hair-2);
+	--sl-color-hairline-light: var(--g-hair);
 	--sl-color-hairline: var(--g-hair);
-	--sl-color-hairline-shade: rgba(0, 0, 0, 0.3);
-	/* No preset purple: the "tip" aside takes the calm green */
-	--sl-color-purple-low: #22392f;
-	--sl-color-purple: #8fc69d;
-	--sl-color-purple-high: #cfe7d6;
-	--sl-color-blue-low: #1f3550;
-	--sl-color-blue: #5ba6dd;
-	--sl-color-blue-high: #cfe3f3;
-	--sl-color-orange-low: #3d3020;
-	--sl-color-orange: #e6c380;
-	--sl-color-orange-high: #f2e2c0;
-	--sl-color-red-low: #3f2630;
-	--sl-color-red: #d97b83;
-	--sl-color-red-high: #f2cdd1;
+	--sl-color-hairline-shade: var(--g-hair);
+	/* Asides: note blue, tip green (Starlight calls it purple), caution yellow, danger red */
+	--sl-color-blue-low: #13233a;
+	--sl-color-blue: #338ced;
+	--sl-color-blue-high: #cfe3f8;
+	--sl-color-purple-low: #10271a;
+	--sl-color-purple: #0aac23;
+	--sl-color-purple-high: #c6efce;
+	--sl-color-orange-low: #2c2510;
+	--sl-color-orange: #ffd84a;
+	--sl-color-orange-high: #fff0b8;
+	--sl-color-red-low: #33191b;
+	--sl-color-red: #ff8f87;
+	--sl-color-red-high: #ffd6d2;
+	--sl-color-green-low: #10271a;
+	--sl-color-green: #0aac23;
+	--sl-color-green-high: #c6efce;
 
-	--sl-font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+	--sl-font: 'Manrope Variable', Manrope, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
 	--sl-font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
-	--g-font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+	--g-font-display: var(--sl-font);
 	--g-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-	--g-radius: 14px;
-	--g-radius-sm: 9px;
+	--g-radius: 16px;
+	--g-radius-sm: 10px;
+	--sl-content-width: 48rem;
 }
 
-/* ---------- Light house style ---------- */
+/* ---------- Day ---------- */
 :root[data-theme='light'],
 [data-theme='light'] ::backdrop {
-	--g-page: #f2f1ed;
-	--g-sky: #f7f6f2;
+	--g-page: #ffffff;
+	--g-sky: #ffffff;
 	--g-surface: #ffffff;
-	--g-raise: #ecebe7;
-	--g-ink: #1d1c1a;
-	--g-ink-strong: #111110;
-	--g-ink-2: #55534d;
-	--g-ink-3: #807d75;
-	--g-hair: rgba(29, 28, 26, 0.12);
-	--g-hair-2: rgba(29, 28, 26, 0.22);
-	--g-grid: #e7e6e2;
-	--g-axis: #c4c2bc;
-	--g-accent: #132a4c; /* navy, for chrome only */
-	--g-accent-soft: rgba(19, 42, 76, 0.07);
+	--g-raise: #f3f5f7;
+	--g-ink: #101418;
+	--g-ink-strong: #0b0e11;
+	--g-ink-2: #566270;
+	--g-ink-3: #7a8591;
+	--g-hair: #dfe3e8;
+	--g-hair-2: #c2c7cd;
+	--g-grid: #e7e9ec;
+	--g-axis: #c2c7cd;
+	--g-accent: #101418;
+	--g-accent-soft: #f3f5f7;
 	--g-on-accent: #ffffff;
 	--g-s1: #257de0;
 	--g-s2: #f47230;
-	--g-base: #6d6a63;
-	--g-base-2: #a19e96;
-	--g-bad: #d63a3b;
+	--g-base: #6b7682;
+	--g-base-2: #a3abb5;
+	--g-bad: #c4262e;
 	--g-ok: #0b8a25;
 	--g-sky-object: #132a4c;
-	--g-code-bg: rgba(29, 28, 26, 0.06);
-	--g-shadow: 0 1px 0 rgba(29, 28, 26, 0.04), 0 10px 30px rgba(29, 28, 26, 0.06);
-	--g-glow-page: none;
+	--g-code-bg: #f3f5f7;
 
 	--sl-color-white: var(--g-ink-strong);
-	--sl-color-gray-1: #2a2926;
-	--sl-color-gray-2: #3b3a36;
-	--sl-color-gray-3: #55534d;
-	--sl-color-gray-4: #807d75;
-	--sl-color-gray-5: #c9c7c1;
-	--sl-color-gray-6: #e7e6e2;
-	--sl-color-gray-7: #f7f6f2;
+	--sl-color-gray-1: #1b2128;
+	--sl-color-gray-2: #2a323b;
+	--sl-color-gray-3: #566270;
+	--sl-color-gray-4: #7a8591;
+	--sl-color-gray-5: #c2c7cd;
+	--sl-color-gray-6: #e7e9ec;
+	--sl-color-gray-7: #f3f5f7;
 	--sl-color-black: #ffffff;
-	--sl-color-accent-low: #dfe5ee;
+	--sl-color-accent-low: #f3f5f7;
 	--sl-color-accent: var(--g-accent);
-	--sl-color-accent-high: #0b1a30;
+	--sl-color-accent-high: var(--g-ink-strong);
 	--sl-color-text: var(--g-ink);
 	--sl-color-text-accent: var(--g-ink-strong);
 	--sl-color-text-invert: var(--g-on-accent);
 	--sl-color-bg: var(--g-page);
-	--sl-color-bg-nav: var(--g-sky);
-	--sl-color-bg-sidebar: var(--g-sky);
+	--sl-color-bg-nav: var(--g-page);
+	--sl-color-bg-sidebar: var(--g-page);
 	--sl-color-bg-inline-code: var(--g-code-bg);
 	--sl-color-bg-accent: var(--g-accent);
-	--sl-color-hairline-light: var(--g-hair-2);
+	--sl-color-hairline-light: var(--g-hair);
 	--sl-color-hairline: var(--g-hair);
 	--sl-color-hairline-shade: var(--g-hair);
-	--sl-color-purple-low: #e3f1e6;
-	--sl-color-purple: #0b8a25;
-	--sl-color-purple-high: #064d15;
-	--sl-color-blue-low: #e4eefb;
+	--sl-color-blue-low: #eaf3fd;
 	--sl-color-blue: #257de0;
-	--sl-color-blue-high: #123f73;
-	--sl-color-orange-low: #f7ecd9;
-	--sl-color-orange: #b07a1c;
-	--sl-color-orange-high: #5b3d08;
-	--sl-color-red-low: #f8e3e3;
-	--sl-color-red: #d63a3b;
-	--sl-color-red-high: #7a1617;
+	--sl-color-blue-high: #0f4a96;
+	--sl-color-purple-low: #e9f6ec;
+	--sl-color-purple: #0b8a25;
+	--sl-color-purple-high: #075417;
+	--sl-color-orange-low: #fff7d6;
+	--sl-color-orange: #e8b800;
+	--sl-color-orange-high: #5c4500;
+	--sl-color-red-low: #fdecec;
+	--sl-color-red: #c4262e;
+	--sl-color-red-high: #7f171c;
+	--sl-color-green-low: #e9f6ec;
+	--sl-color-green: #0b8a25;
+	--sl-color-green-high: #075417;
 }
 
 /* ---------- Page and type ---------- */
 body {
-	background: var(--g-glow-page), var(--g-page);
-	background-attachment: fixed;
-	font-optical-sizing: auto;
+	background: var(--g-page);
 	-webkit-font-smoothing: antialiased;
 }
 
 .sl-markdown-content {
 	font-size: 1.0625rem;
 	line-height: 1.7;
+	color: var(--g-ink);
 }
 
-/* Headings in Fraunces at native spacing; weight, not colour, carries emphasis */
+/* Headings: one family, heavy and tight; weight, not colour, carries emphasis */
 h1,
-.sl-markdown-content :is(h2, h3),
+.sl-markdown-content :is(h2, h3, h4),
 .site-title {
-	font-family: var(--g-font-display);
-	font-optical-sizing: auto;
-	letter-spacing: normal;
+	font-family: var(--sl-font);
 	color: var(--g-ink-strong);
 }
 h1 {
-	font-weight: 520;
-	line-height: 1.08;
+	font-weight: 800;
+	line-height: 1.05;
+	letter-spacing: -0.015em;
 	text-wrap: balance;
 }
+.content-panel h1#_top {
+	font-size: clamp(2.2rem, 1.5rem + 2.4vw, 3.3rem);
+}
 .sl-markdown-content h2 {
-	font-weight: 540;
-	font-size: clamp(1.6rem, 1.2rem + 1.3vw, 2.15rem);
-	line-height: 1.15;
-	margin-top: 2.6em;
+	font-weight: 800;
+	font-size: clamp(1.6rem, 1.25rem + 1.2vw, 2.1rem);
+	line-height: 1.12;
+	letter-spacing: -0.01em;
+	margin-top: 2.4em;
 	text-wrap: balance;
 }
 .sl-markdown-content h3 {
-	font-weight: 560;
-	font-size: clamp(1.25rem, 1.05rem + 0.6vw, 1.45rem);
+	font-weight: 800;
+	font-size: clamp(1.2rem, 1.05rem + 0.5vw, 1.4rem);
 	line-height: 1.25;
-	margin-top: 2em;
+	margin-top: 1.9em;
 }
 .sl-markdown-content h4 {
-	font-weight: 600;
+	font-weight: 800;
 	font-size: 1.0625rem;
 }
 .sl-markdown-content :is(p, li) {
 	max-width: 72ch;
 }
+.sl-markdown-content :is(strong, b) {
+	font-weight: 750;
+	color: var(--g-ink-strong);
+}
 
-/* Links read as links in the text colour; the underline carries the cue */
+/* Links in the text colour, a yellow underline as the cue; the whole word lights up on hover */
 .sl-markdown-content a:not(:where(.not-content *)) {
 	color: var(--g-ink-strong);
+	font-weight: 650;
 	text-decoration-line: underline;
-	text-decoration-thickness: 1px;
-	text-underline-offset: 0.2em;
-	text-decoration-color: var(--g-hair-2);
-	transition: text-decoration-color 160ms var(--g-ease);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 0.22em;
+	text-decoration-color: var(--g-mark);
+	border-radius: 3px;
+	transition: background-color 140ms var(--g-ease), color 140ms var(--g-ease);
 }
 .sl-markdown-content a:not(:where(.not-content *)):hover {
-	text-decoration-color: var(--g-accent);
+	background: var(--g-mark);
+	color: var(--g-on-mark);
 }
 
-/* Inline code: mono at the text size, quiet background */
+/* Inline code: mono a touch smaller than the text, quiet background */
 .sl-markdown-content :not(pre) > code {
-	font-size: 0.9em;
-	padding: 0.08em 0.36em;
-	border-radius: 5px;
+	font-size: 0.88em;
+	padding: 0.1em 0.38em;
+	border-radius: 6px;
 	background: var(--g-code-bg);
 	color: var(--g-ink-strong);
 	overflow-wrap: anywhere;
 }
 
-/* Site title in the header */
-.site-title {
-	font-size: 1.35rem;
-	font-weight: 560;
-	gap: 0.6rem;
+/* Lists: the markers stay quiet */
+.sl-markdown-content :is(ul, ol) > li::marker {
+	color: var(--g-ink-2);
 }
 
-/* Sidebar: the current page by weight and a lamp mark, not a filled block */
-.sidebar-content a[aria-current='page'] {
-	background: var(--g-accent-soft);
-	color: var(--g-ink-strong);
-	font-weight: 600;
-	box-shadow: inset 2px 0 0 var(--g-accent);
-}
-.sidebar-content a {
-	border-radius: 6px;
-}
-
-/* Focus: one visible ring everywhere */
-:where(a, button, [tabindex], input, select, summary):focus-visible {
-	outline: 2px solid var(--g-accent);
-	outline-offset: 2px;
-	border-radius: 4px;
-}
-
-/* Tables in prose */
+/* Tables: a heavy rule under the head, hairlines between rows, no stripes */
 .sl-markdown-content table {
 	font-size: 0.95rem;
 	font-variant-numeric: tabular-nums;
 }
+.sl-markdown-content :is(th, td) {
+	border-bottom: 1px solid var(--g-hair);
+	padding: 0.6rem 0.9rem;
+}
 .sl-markdown-content th {
-	font-weight: 600;
+	font-weight: 800;
 	color: var(--g-ink-strong);
+	border-bottom: 2px solid var(--g-ink);
+	text-align: start;
+}
+.sl-markdown-content tr:nth-child(2n) {
+	background: transparent;
+}
+.sl-markdown-content :is(th, td):first-child {
+	padding-inline-start: 0;
+}
+
+/* Display math scrolls sideways on narrow screens instead of widening the page */
+.sl-markdown-content .katex-display {
+	overflow-x: auto;
+	overflow-y: hidden;
+	padding-block: 0.25rem;
+}
+
+/* Block quotes */
+.sl-markdown-content blockquote {
+	border-inline-start: 4px solid var(--g-mark);
+	padding-inline-start: 1rem;
+	color: var(--g-ink-2);
+}
+
+/* Asides: a coloured bar on a tinted card */
+.starlight-aside {
+	border: 0;
+	border-inline-start: 4px solid var(--sl-color-asides-border);
+	border-radius: 0 12px 12px 0;
+	padding: 0.95rem 1.15rem;
+}
+.starlight-aside__title {
+	font-weight: 800;
+	font-size: 1rem;
+}
+.starlight-aside--caution {
+	color: var(--g-ink);
+}
+
+/* Steps (Starlight's <Steps>): yellow numbers on a hairline */
+.sl-steps > li::before {
+	background: var(--g-mark) !important;
+	color: var(--g-on-mark) !important;
+	font-weight: 800 !important;
+	box-shadow: none !important;
+	border: 0 !important;
+}
+.sl-steps > li::after {
+	background: var(--g-hair) !important;
+}
+
+/* Tabs: the open one in ink, the others quiet */
+starlight-tabs [role='tablist'] {
+	border-bottom: 1px solid var(--g-hair);
+}
+starlight-tabs [role='tab'] {
+	font-weight: 700;
+	color: var(--g-ink-2);
+	border-bottom-width: 2px !important;
+}
+starlight-tabs [role='tab'][aria-selected='true'] {
+	color: var(--g-ink-strong);
+	border-color: var(--g-ink) !important;
+	font-weight: 800;
+}
+
+/* ---------- Chrome ---------- */
+.site-title {
+	font-size: 1.3rem;
+	font-weight: 800;
+	letter-spacing: -0.01em;
+	gap: 0.55rem;
+}
+.site-title img {
+	height: 1.6rem;
+	width: auto;
+}
+
+/* Search: a quiet field with a hairline */
+site-search button[data-open-modal] {
+	border: 1px solid var(--g-hair-2);
+	border-radius: 10px;
+	background: var(--g-page);
+	color: var(--g-ink-2);
+	font-weight: 600;
+}
+site-search button[data-open-modal]:hover {
+	border-color: var(--g-ink);
+	color: var(--g-ink);
+}
+site-search kbd {
+	background: var(--g-raise);
+	border-radius: 6px;
+	font-family: var(--sl-font);
+	font-weight: 700;
+}
+
+/* Theme and language selects */
+starlight-theme-select select,
+starlight-lang-select select {
+	font-weight: 700;
+}
+
+/* Sidebar: groups in heavy type, the current page in ink on a grey pill with a yellow bar */
+.sidebar-pane {
+	border-inline-end: 1px solid var(--g-hair);
+}
+.sidebar-content .large {
+	font-weight: 800;
+	font-size: 1rem;
+	color: var(--g-ink-strong);
+}
+.sidebar-content a {
+	border-radius: 8px;
+	font-weight: 600;
+	color: var(--g-ink-2);
+	transition: background-color 140ms var(--g-ease), color 140ms var(--g-ease);
+}
+.sidebar-content a.large {
+	color: var(--g-ink-strong);
+	font-weight: 800;
+}
+.sidebar-content a:hover {
+	color: var(--g-ink-strong);
+	background: var(--g-raise);
+}
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover {
+	background: var(--g-raise);
+	color: var(--g-ink-strong);
+	font-weight: 800;
+	box-shadow: inset 3px 0 0 var(--g-mark);
+}
+.sidebar-content ul ul {
+	border-inline-start-color: var(--g-hair);
+}
+
+/* The page title sits on the page, with no rule under it */
+.content-panel + .content-panel {
+	border-top: 0;
+}
+.content-panel:first-of-type {
+	padding-bottom: 0.25rem;
+}
+
+/* On this page: the current heading in ink with a yellow bar */
+.right-sidebar {
+	border-inline-start: 1px solid var(--g-hair);
+}
+starlight-toc h2,
+mobile-starlight-toc .toggle {
+	font-weight: 800;
+	color: var(--g-ink-strong);
+}
+starlight-toc a {
+	color: var(--g-ink-2);
+	font-weight: 600;
+	border-radius: 0 6px 6px 0;
+}
+starlight-toc a:hover {
+	color: var(--g-ink-strong);
+}
+starlight-toc a[aria-current='true'],
+starlight-toc a[aria-current='true']:hover {
+	color: var(--g-ink-strong);
+	font-weight: 800;
+	box-shadow: inset 2px 0 0 var(--g-mark);
+}
+
+/* Previous and next: two cards with hairlines that turn to ink */
+.pagination-links a {
+	border: 1px solid var(--g-hair-2);
+	border-radius: 14px;
+	box-shadow: none;
+	color: var(--g-ink-2);
+	font-weight: 600;
+	transition: border-color 140ms var(--g-ease);
+}
+.pagination-links a:hover {
+	border-color: var(--g-ink);
+}
+.pagination-links .link-title {
+	font-weight: 800;
+	color: var(--g-ink-strong);
+	letter-spacing: -0.01em;
+}
+
+/* Footer: edit link and date in the quiet ink */
+footer .meta {
+	color: var(--g-ink-2);
+	font-weight: 600;
+}
+footer .meta a {
+	color: var(--g-ink-2);
+}
+footer .meta a:hover {
+	color: var(--g-ink-strong);
+}
+
+/* Focus: one visible ring everywhere */
+:where(a, button, [tabindex], input, select, summary):focus-visible {
+	outline: 2px solid var(--g-ink);
+	outline-offset: 2px;
+	border-radius: 6px;
 }
 
 /* Hero numbers, data and ticks use tabular figures */

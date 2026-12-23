@@ -35,6 +35,7 @@ export default defineConfig({
 			social: [{ icon: 'github', label: 'Giulia on GitHub', href: REPO }],
 			editLink: { baseUrl: `${REPO}/edit/main/website/` },
 			favicon: '/favicon.svg',
+			logo: { src: './src/assets/giulia-mark.svg' },
 			credits: false,
 			tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
 			customCss: [
@@ -50,9 +51,10 @@ export default defineConfig({
 			expressiveCode: {
 				themes: ['github-dark-dimmed', 'github-light'],
 				styleOverrides: {
-					borderRadius: '10px',
+					borderRadius: '12px',
+					borderColor: 'var(--g-hair)',
 					codeFontFamily: "'IBM Plex Mono', ui-monospace, monospace",
-					uiFontFamily: "'IBM Plex Sans', system-ui, sans-serif",
+					uiFontFamily: "'Manrope Variable', Manrope, system-ui, sans-serif",
 				},
 			},
 			sidebar: [

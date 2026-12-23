@@ -1,22 +1,102 @@
 ---
-/* The home page. Starlight's frame (header, search, theme, footer) around the taste-skill "script" opening and a short
-   story: the run the template produces, five block diagrams of the reference manual, time and memory, the network of
-   the ComBO study, and the simulator built from Python. */
+/* The home page. Starlight's frame (header, search, theme, footer) around an opening and a short story, one band per
+   idea, each with a live figure: the run the template produces, the architecture, the channel families, the event
+   engine, time and memory, carrier shutdown, Dedalo, the ComBO study and the simulator built from Python.
+   The figures are drawn by src/lib/home/story.js from the data below, taken from src/data. */
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import Opening from '../components/home/Opening.astro';
-import Highlight from '../components/home/Highlight.astro';
-import Speed from '../components/home/Speed.astro';
-import FromPython from '../components/home/FromPython.astro';
-import SiteNote from '../components/home/SiteNote.astro';
-import ArchitectureDiagram from '../components/figures/arch/ArchitectureDiagram.astro';
-import ChannelDiagram from '../components/figures/models/ChannelDiagram.astro';
-import EventDiagram from '../components/figures/arch/EventDiagram.astro';
-import ShutdownDiagram from '../components/figures/energy/ShutdownDiagram.astro';
-import DedaloDiagram from '../components/figures/arch/DedaloDiagram.astro';
-import NetworkScene from '../components/scenes/NetworkScene.astro';
-import { href } from '../site.mjs';
-import '../styles/kit-menu.css';
+import run from '../data/home-run.json';
+import perf from '../data/performance.json';
+import combo from '../data/combo.json';
+import { href, REPO } from '../site.mjs';
 import '../styles/home.css';
+
+type Row = { reward: number; active_cells: number; power: number; sat_mean: number; sat_p5: number };
+
+/* The data the figures read: the recorded run, the performance of the two scenarios, the four methods of ComBO */
+const METHODS = ['ComBO', 'BO', 'No CS', 'All Off'];
+const G = {
+	run: { isd: run.isd_m, shifts: run.shifts_m, cells: run.cells, ues: run.ues, stats: run.stats },
+	perf: {
+		platform: perf.platform,
+		uma: perf.scenarios.uma,
+		ml: perf.scenarios.multilayer,
+		init: perf.init_s,
+		top: perf.top_modules_multilayer,
+	},
+	combo: {
+		scenarios: combo.scenarios.map((s) => ({
+			traffic: s.traffic,
+			hour: s.hour,
+			rows: Object.fromEntries(
+				METHODS.map((m) => {
+					const { config, ...row } = s.rows.find((r) => r.config === m)!;
+					return [m, row];
+				}),
+			) as Record<string, Row>,
+		})),
+		cells: combo.terrestrial_cells,
+		runs: combo.runs_averaged,
+	},
+};
+
+/* The figures of the opening, from the same data */
+const st = run.stats;
+const ep = perf.scenarios.uma.episode.GiuliaStd;
+const gpu = perf.platform.gpu.split(',')[0];
+const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+const power = (m: string) => mean(G.combo.scenarios.map((s) => s.rows[m].power));
+const vsBO = Math.round((power('ComBO') / power('BO') - 1) * 100);
+const minus = (v: number | string) => String(v).replace('-', '−');
+
+/* The arrows of the three block diagrams: from, to, and optionally a style (ds dashed), a route (mid, under),
+   a label and vertical offsets at either end */
+const EDGES = {
+	arch: [
+		{ f: 'a-cfg', t: 'a-pre' },
+		{ f: 'a-pre', t: 'a-dep' },
+		{ f: 'a-dep', t: 'a-eng' },
+		{ f: 'a-eng', t: 'a-geo', r: 'mid', s: 'ds', l: 'scheduled execution: each module at its own cadence' },
+		{ f: 'a-geo', t: 'a-ch' },
+		{ f: 'a-ch', t: 'a-rrm' },
+		{ f: 'a-rrm', t: 'a-out' },
+		{ f: 'a-out', t: 'a-geo', r: 'under', s: 'ds', l: 'next step' },
+	],
+	channel: [
+		{ f: 'c-geo', t: 'c-los' },
+		{ f: 'c-los', t: 'c-k' },
+		{ f: 'c-k', t: 'c-pl' },
+		{ f: 'c-pl', t: 'c-o2i' },
+		{ f: 'c-o2i', t: 'c-sh' },
+		{ f: 'c-sh', t: 'c-slow' },
+		{ f: 'c-st', t: 'c-lc' },
+		{ f: 'c-lc', t: 'c-ff' },
+		{ f: 'c-ff', t: 'c-comp' },
+		{ f: 'c-comp', t: 'c-prec' },
+		{ f: 'c-geo', t: 'c-st' },
+		{ f: 'c-slow', t: 'c-comp', r: 'mid' },
+		{ f: 'c-k', t: 'c-ff', s: 'ds' },
+		{ f: 'c-sio', t: 'c-comp', s: 'ds' },
+	],
+	dedalo: [
+		{ f: 'd-ag', t: 'd-in', s: 'ds', ay: -30 },
+		{ f: 'd-ag', t: 'd-di', s: 'ds', ay: -30 },
+		{ f: 'd-ag', t: 'd-ds', s: 'ds', ay: -30 },
+		{ f: 'd-in', t: 'd-gi', by: -12 },
+		{ f: 'd-di', t: 'd-gi', by: 12 },
+		{ f: 'd-ds', t: 'd-gp', by: -40 },
+		{ f: 'd-gi', t: 'd-gp' },
+		{ f: 'd-gp', t: 'd-mo' },
+		{ f: 'd-gp', t: 'd-ou', ay: 40 },
+		{ f: 'd-mo', t: 'd-ag', s: 'ds', by: 30 },
+		{ f: 'd-ou', t: 'd-ag', s: 'ds', by: 30 },
+	],
+};
+const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
+
+const AUTHORS = [
+	{ name: 'Matteo Bernabè', email: 'matteo.bernabe@iteam.upv.es' },
+	{ name: 'David López-Pérez', email: 'd.lopez@iteam.upv.es' },
+];
 ---
 
 <StarlightPage
@@ -31,59 +111,321 @@ import '../styles/home.css';
 	}}
 >
 	<div class="not-content g-home">
-		<Opening />
-		<div class="ts-flow">
-			<Highlight id="g-run-h" heading="Built once, then run step by step" page="/reference/architecture/" pageTitle="Architecture">
-				<Fragment slot="text">
-					A configuration file picks the scenario. Giulia builds the network once, then repeats the same chain at every step:
-					geometry, channel, radio resources and results.
-				</Fragment>
-				<ArchitectureDiagram />
-			</Highlight>
-			<Highlight id="g-channel-h" heading="Channels from the 3GPP and ITU-R models" page="/reference/models/" pageTitle="Models and channels" side="wide">
-				<Fragment slot="text">
-					Five families of standard models, from urban macro cells to aerial users and HAPS. Only the large-scale part changes
-					between them: fading and precoding are shared.
-				</Fragment>
-				<ChannelDiagram />
-			</Highlight>
-			<Highlight id="g-events-h" heading="Every module keeps its own time" page="/reference/processing/" pageTitle="Processing and events" side="end">
-				<Fragment slot="text">
-					Each module is an event in one queue and says when it should run next, so fast and slow processes share one network.
-				</Fragment>
-				<EventDiagram />
-			</Highlight>
-			<Speed />
-			<Highlight id="g-energy-h" heading="Cells can sleep when traffic is low" page="/reference/energy-efficiency/" pageTitle="Energy efficiency" side="wide">
-				<Fragment slot="text">
-					A capacity cell switches off when it and its partner carry little traffic, and wakes up when the partner gets busy
-					again.
-				</Fragment>
-				<ShutdownDiagram />
-			</Highlight>
-			<Highlight id="g-dedalo-h" heading="An optimizer can steer it from outside" page="/reference/dedalo/" pageTitle="Dedalo">
-				<Fragment slot="text">
-					An external program changes the running network only through Dedalo, at the moments Giulia allows, and reads the
-					results back as the run goes.
-				</Fragment>
-				<DedaloDiagram />
-			</Highlight>
-			<section class="piece-7" aria-labelledby="g-study-h">
-				<h2 class="heading" id="g-study-h">A study built on it: ComBO</h2>
-				<div class="work">
-					<NetworkScene bleed title="The network of the ComBO study" sub="19 sites with a 4G coverage layer and a 5G capacity layer, under a HAPS.">
-						<Fragment slot="caption">
-							ComBO, built on Giulia, decides which cells sleep, one community of interacting cells at a time. Averaged over
-							four scenarios of traffic and hour, it used 44% less terrestrial power than global Bayesian optimization.
-							<a href={href('/combo/')}>The case study</a>
-						</Fragment>
-					</NetworkScene>
+		<header class="band hd" id="top">
+			<div class="wrap">
+				<div class="hero">
+					<div>
+						<p class="pill">Alpha · system-level simulator · UPV</p>
+						<h1><span class="mark">Giulia</span> simulates whole radio access networks on one GPU.</h1>
+						<p class="lead">
+							Each user’s channel, each cell’s power, in 3GPP and ITU-R scenarios. Developed at UPV for research on
+							optimization and energy saving.
+						</p>
+						<div class="acts">
+							<a class="btn" href={href('/start/')}>Get started</a>
+							<a class="btn ghost" href={href('/reference/architecture/')}>Reference manual</a>
+						</div>
+					</div>
+					<div class="cmd">
+						<p class="cmd-h"><span>From the repository root</span><span>config.example.yml</span></p>
+						<pre><code><span class="p">$ </span>python main.py config.example.yml</code></pre>
+						<a class="cmd-go" href="#run"><span>See the run it produced</span><span aria-hidden="true">↓</span></a>
+					</div>
 				</div>
-			</section>
-			<FromPython />
-			<SiteNote />
-		</div>
+				<ul class="kf">
+					<li style="--i:0"><b>{st.n_ue}</b><span>UEs on {st.n_cell} cells in the first episode of the template</span></li>
+					<li style="--i:1"><b>{(ep.configure_s + ep.simulation_s).toFixed(2)} s</b><span>for that episode on one {gpu}</span></li>
+					<li style="--i:2"><b>5</b><span>families of 3GPP and ITU-R channel models</span></li>
+					<li style="--i:3">
+						<b>{minus(vsBO)}%</b><span>terrestrial power with ComBO, a study built on Giulia, against global BO</span>
+					</li>
+				</ul>
+			</div>
+		</header>
+
+		<section class="band rm" id="run" data-step="4">
+			<div class="wrap">
+				<h2>The first episode of that run</h2>
+				<p class="sub">
+					{st.n_site} sites, {st.n_cell} cells and {st.n_ue} UEs in the ITU-R M.2135 urban macro layout, drawn from the
+					recorded run.
+				</p>
+				<div class="bar">
+					<button class="play" type="button" id="rm-play" aria-label="Play the four steps">
+						<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z"></path></svg>
+					</button>
+					<div class="seg" role="group" aria-label="Steps of the run" id="rm-steps"></div>
+					<p class="narr" id="rm-narr" aria-live="polite"></p>
+				</div>
+				<div class="rm-body">
+					<div class="rm-plot"><svg id="rmap" role="img" tabindex="0"></svg></div>
+					<div class="rm-side">
+						<div>
+							<h3>Throughput per UE, Mbps</h3>
+							<ul class="keyl" id="rm-key"></ul>
+						</div>
+						<div>
+							<dl class="stats" id="rm-stats"></dl>
+							<p class="hint">
+								Point at a cell, or focus the map and use the arrow keys, to see the UEs it serves. Red links: UEs that join
+								a cell across the opposite edge, as the layout wraps around.
+							</p>
+						</div>
+					</div>
+				</div>
+				<details class="tv"><summary>The steps in words</summary><ol id="rm-words"></ol></details>
+			</div>
+		</section>
+
+		<section class="band" id="architecture">
+			<div class="wrap">
+				<h2>Built once, then run step by step</h2>
+				<p class="sub">
+					A configuration file picks the scenario. Giulia builds the network once, then repeats the same chain at every
+					step: geometry, channel, radio resources and results.
+				</p>
+				<figure class="dia-wrap">
+					<div class="dia" style="--minw:900px;--gap:96px 46px;grid-template-columns:150px repeat(4,minmax(0,1fr))">
+						<p class="glab" style="grid-column:1;grid-row:1"><b>Giulia Init</b>once per run</p>
+						<div class="blk ds" id="a-cfg" style="grid-column:2;grid-row:1"><b>Configuration</b><span><code>config.yml</code></span></div>
+						<div class="blk" id="a-pre" style="grid-column:3;grid-row:1"><b>Preset</b><span><code>GiuliaStd · GiuliaMfl</code></span></div>
+						<div class="blk" id="a-dep" style="grid-column:4;grid-row:1"><b>Deployment</b><span>sites, cells, pairing</span></div>
+						<div class="blk root" id="a-eng" style="grid-column:5;grid-row:1"><b>Event engine</b><span>events, cadences</span></div>
+						<p class="glab" style="grid-column:1;grid-row:2"><b>Giulia Processing</b>every step of every episode</p>
+						<div class="blk" id="a-geo" style="grid-column:2;grid-row:2"><b>Geometry</b><span>carriers, angles</span></div>
+						<div class="blk" id="a-ch" style="grid-column:3;grid-row:2"><b>Channel</b><span>path loss, fading</span></div>
+						<div class="blk" id="a-rrm" style="grid-column:4;grid-row:2"><b>RRM and KPIs</b><span>SINR, rate, power</span></div>
+						<div class="blk new" id="a-out" style="grid-column:5;grid-row:2"><b>Outputs</b><span>SaveAble, monitor</span></div>
+						<script type="application/json" class="edges" set:html={json(EDGES.arch)} />
+					</div>
+					<figcaption class="cap">
+						Init runs once and keeps the static network; processing runs at every step on top of it. The engine decides
+						when each module runs, so functions can live on different timescales while sharing one network state.
+					</figcaption>
+				</figure>
+				<p class="more"><a href={href('/reference/architecture/')}>Architecture in the reference manual →</a></p>
+			</div>
+		</section>
+
+		<section class="band" id="channels">
+			<div class="wrap">
+				<h2>Channels from the 3GPP and ITU‑R models</h2>
+				<p class="sub">
+					Five families of standard models, from urban macro cells to aerial users and HAPS. Only the large-scale part
+					changes between them: fading and precoding are shared.
+				</p>
+				<div class="bar">
+					<div class="seg" role="group" aria-label="Model family" id="fam"></div>
+					<p class="narr" id="fam-name" aria-live="polite"></p>
+				</div>
+				<figure class="dia-wrap">
+					<div class="dia" style="--minw:1060px;--gap:62px 30px;grid-template-columns:104px repeat(7,minmax(0,1fr))">
+						<p class="glab" style="grid-column:1;grid-row:1"><b>Large scale</b>per UE–cell link</p>
+						<div class="blk" id="c-geo" style="grid-column:2;grid-row:1"><b>Geometry</b></div>
+						<div class="blk new" id="c-los" style="grid-column:3;grid-row:1"><b>LoS state</b><span class="note"></span></div>
+						<div class="blk new" id="c-k" style="grid-column:4;grid-row:1"><b>K-factor</b><span class="note"></span></div>
+						<div class="blk new" id="c-pl" style="grid-column:5;grid-row:1"><b>Path loss</b><span class="note"></span></div>
+						<div class="blk new" id="c-o2i" style="grid-column:6;grid-row:1"><b>O2I loss</b><span class="note"></span></div>
+						<div class="blk" id="c-sh" style="grid-column:7;grid-row:1"><b>Shadowing</b></div>
+						<div class="blk root" id="c-slow" style="grid-column:8;grid-row:1"><b>Slow gain</b><span><code>G = A − L − O2I + S</code></span></div>
+						<p class="glab" style="grid-column:1;grid-row:2"><b>Small scale</b>per antenna element and PRB</p>
+						<div class="blk" id="c-st" style="grid-column:2;grid-row:2"><b>Steering vectors</b><span>TR 38.901 §7.5</span></div>
+						<div class="blk" id="c-lc" style="grid-column:3;grid-row:2"><b>LoS channel</b><span>mean, no fading</span></div>
+						<div class="blk" id="c-ff" style="grid-column:4;grid-row:2"><b>Fast fading</b><span>Rician, per PRB</span></div>
+						<div class="blk root" id="c-comp" style="grid-column:5;grid-row:2"><b>Composite</b><span><code>H = √G · h</code></span></div>
+						<div class="blk" id="c-prec" style="grid-column:6;grid-row:2"><b>Precoded</b><span>SSB, CSI-RS beams</span></div>
+						<div class="blk ds" id="c-sio" style="grid-column:5;grid-row:3"><b>Sionna, optional</b><span>OFDM or ray tracing</span></div>
+						<script type="application/json" class="edges" set:html={json(EDGES.channel)} />
+					</div>
+					<figcaption class="cap">
+						Yellow: the blocks that change with the family. The slow gain adds the antenna pattern gain and the shadowing
+						to the losses: <code>G = A − L − O2I + S</code> in dB. Fast fading mixes a deterministic LoS part weighted by
+						√(K/(K+1)) with Rayleigh scattering weighted by √(1/(K+1)). When Sionna is installed, its TR 38.901 OFDM
+						channel, or a ray-traced one for data-driven scenarios, takes the place of the analytical fading.
+					</figcaption>
+				</figure>
+				<p class="more"><a href={href('/reference/models/')}>Models and channels in the reference manual →</a></p>
+			</div>
+		</section>
+
+		<section class="band" id="events">
+			<div class="wrap">
+				<h2>Every module keeps its own time</h2>
+				<p class="sub">
+					Each module is an event in one queue and says when it should run next, so fast and slow processes share one
+					network.
+				</p>
+				<div class="bar">
+					<button class="play" type="button" id="ev-play" aria-label="Play the four steps">
+						<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z"></path></svg>
+					</button>
+					<div class="seg" role="group" aria-label="Simulated time" id="ev-steps"></div>
+					<p class="narr" id="ev-narr" aria-live="polite"></p>
+				</div>
+				<div class="tl"><div class="tl-grid" id="tl"></div></div>
+				<p class="cap">
+					Four steps of 10⁶ µs. By default every operation shares one interval, so the whole chain runs once per step.
+					Giving operations different intervals in <code>event_scheduling_info</code> lets mobility or channel updates run
+					faster than association or RRM decisions, all on the same network state.
+				</p>
+				<p class="more"><a href={href('/reference/processing/')}>Processing and events in the reference manual →</a></p>
+			</div>
+		</section>
+
+		<section class="band" id="speed">
+			<div class="wrap">
+				<h2>Seconds per episode, on one GPU</h2>
+				<p class="sub" id="sp-sub"></p>
+				<div class="cards" id="sp-cards"></div>
+				<div class="ch" id="sp-chart"></div>
+				<p class="plat" id="sp-plat"></p>
+				<p class="more"><a href={href('/reference/performance/')}>Performance in the reference manual →</a></p>
+			</div>
+		</section>
+
+		<section class="band" id="energy">
+			<div class="wrap">
+				<h2>Cells can sleep when traffic is low</h2>
+				<p class="sub">
+					A capacity cell switches off when it and its partner carry little traffic, and wakes up when the partner gets
+					busy again.
+				</p>
+				<div class="bar">
+					<button class="play" type="button" id="cy-play" aria-label="Play the cycle">
+						<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z"></path></svg>
+					</button>
+					<div class="seg" role="group" aria-label="Steps of the cycle" id="cy-steps"></div>
+					<p class="narr" id="cy-narr" aria-live="polite"></p>
+				</div>
+				<div class="cyc">
+					<div class="cellc" id="cy-cap">
+						<h3>Capacity cell <span class="st">ON</span></h3>
+						<p class="who">5G · shuts itself down</p>
+						<div class="meter"><i></i><span class="th" style="left:30%" data-l="Θoff 30% for the pair"></span></div>
+						<div class="ml"><span>PRB load</span><b>12%</b></div>
+						<p class="check"></p>
+					</div>
+					<div class="mid" aria-hidden="true">
+						<div class="arw" id="cy-a1">
+							<svg viewBox="0 0 200 28" preserveAspectRatio="none"><path d="M6 14H190"></path><path d="M182 8l8 6-8 6"></path><text x="100" y="8" text-anchor="middle">load reports, UEs</text></svg>
+						</div>
+						<div class="arw ds" id="cy-a2">
+							<svg viewBox="0 0 200 28" preserveAspectRatio="none"><path d="M194 14H10"></path><path d="M18 8l-8 6 8 6"></path><text x="100" y="27" text-anchor="middle">wake-up message</text></svg>
+						</div>
+					</div>
+					<div class="cellc" id="cy-cov">
+						<h3>Coverage cell <span class="st">ON</span></h3>
+						<p class="who">4G · wakes its partners</p>
+						<div class="meter"><i></i><span class="th" style="left:70%" data-l="Θon 70%"></span></div>
+						<div class="ml"><span>PRB load</span><b>6%</b></div>
+						<p class="check"></p>
+					</div>
+				</div>
+				<p class="cap">
+					Loads are schematic; the thresholds are the balanced pair, 30% to sleep and 70% to wake. The shutdown rule
+					budgets the pair: a capacity cell switches off only if its load plus its coverage cell’s stays under
+					Θ<sub>off</sub>, so even an idle capacity cell stays on when its partner is busy. A coverage cell above
+					Θ<sub>on</sub> wakes one partner per evaluation, the one that served the most UEs before it slept, and never sends a
+					second request while one is pending.
+				</p>
+				<p class="more"><a href={href('/reference/energy-efficiency/')}>Energy efficiency in the reference manual →</a></p>
+			</div>
+		</section>
+
+		<section class="band" id="dedalo">
+			<div class="wrap">
+				<h2>An optimizer can steer it from outside</h2>
+				<p class="sub">
+					An external program changes the running network only through Dedalo, at the moments Giulia allows, and reads
+					the results back as the run goes.
+				</p>
+				<figure class="dia-wrap">
+					<div class="dia" style="--cols:3;--minw:820px;--gap:22px 110px">
+						<div class="blk root" id="d-ag" style="grid-column:1;grid-row:1/span 5"><b>External program</b><span>optimizer, script, agent</span></div>
+						<div class="blk ds" id="d-in" style="grid-column:2;grid-row:1"><b>Input</b><span><code>config.yml</code>, once</span></div>
+						<div class="blk new" id="d-di" style="grid-column:2;grid-row:2"><b>Dedalo Init</b><span>what may change</span></div>
+						<div class="blk new" id="d-ds" style="grid-column:2;grid-row:3"><b>Dedalo settings</b><span>each episode, each step</span></div>
+						<div class="blk" id="d-mo" style="grid-column:2;grid-row:4"><b>Monitor</b><span>live, by key</span></div>
+						<div class="blk" id="d-ou" style="grid-column:2;grid-row:5"><b>Output</b><span>Parquet, NPZ</span></div>
+						<div class="blk" id="d-gi" style="grid-column:3;grid-row:1/span 2"><b>Giulia Init</b><span>static network</span></div>
+						<div class="blk" id="d-gp" style="grid-column:3;grid-row:3/span 3"><b>Giulia Processing</b><span>episodes and steps</span></div>
+						<script type="application/json" class="edges" set:html={json(EDGES.dedalo)} />
+					</div>
+					<figcaption class="cap">
+						Five access points: three write (yellow and the input file), two read. An external program never writes into
+						Giulia Init or Processing directly: every change to a running simulation goes through Dedalo, which sits inside
+						the simulator and follows its execution order. Reading goes through SaveAble, live or from files. Together they
+						close the loop: each decision uses the state the previous interval produced.
+					</figcaption>
+				</figure>
+				<p class="more"><a href={href('/reference/dedalo/')}>Dedalo in the reference manual →</a></p>
+			</div>
+		</section>
+
+		<section class="band" id="combo">
+			<div class="wrap">
+				<h2>A study built on it: ComBO</h2>
+				<p class="sub">
+					ComBO, built on Giulia, decides which cells sleep, one community of interacting cells at a time, in a network of
+					19 sites with a 4G coverage layer and a 5G capacity layer under a HAPS.
+				</p>
+				<ul class="combo-kf" id="cb-kf"></ul>
+				<div class="ch" id="cb-chart"></div>
+				<p class="more"><a href={href('/combo/')}>The case study →</a></p>
+			</div>
+		</section>
+
+		<section class="band" id="python">
+			<div class="wrap">
+				<h2>Or build it from Python</h2>
+				<p class="sub">
+					Saved in the repository root, these lines build the same network and simulate one second of its first episode.
+				</p>
+				<div class="code">
+					<div class="code-h"><span>first_step.py</span><button class="copy" type="button" id="copy">Copy</button></div>
+					<pre><code id="py"></code></pre>
+					<pre class="out"><code><span class="p">$ </span>python first_step.py
+{st.n_ue} UEs, mean {st.mean_Mbps.toFixed(2)} Mbps</code></pre>
+				</div>
+				<div class="acts">
+					<a class="btn" href={href('/start/')}>Get started</a>
+					<a class="btn ghost" href={href('/examples/')}>Examples</a>
+				</div>
+			</div>
+		</section>
+
+		<section class="band" id="about">
+			<div class="wrap about">
+				<div>
+					<h2>About this site</h2>
+					<p class="sub">
+						This is an alpha version. Its design was made with Claude, to get a first version online quickly: a draft to
+						look at, to see what the documentation needs and how it should work. A design made by people will follow.
+					</p>
+					<p class="sub">
+						The content is not invented: the numbers, ideas and explanations come from manuals, documentation and research
+						written by people, and from runs of Giulia itself.
+					</p>
+				</div>
+				<div>
+					<ul class="authors">
+						{
+							AUTHORS.map((a) => (
+								<li>
+									<b>{a.name}</b>
+									<a href={`mailto:${a.email}`}>{a.email}</a>
+								</li>
+							))
+						}
+					</ul>
+					<p class="more"><a href={REPO}>The source code on GitHub →</a></p>
+				</div>
+			</div>
+		</section>
+
+		<div class="tip" id="tip" hidden></div>
+		<script type="application/json" id="gdata" set:html={json(G)} />
 	</div>
 </StarlightPage>
 
-<script src="../lib/home/kit/menu.js"></script>
+<script src="../lib/home/story.js"></script>
