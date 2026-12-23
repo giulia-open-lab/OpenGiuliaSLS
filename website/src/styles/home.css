@@ -78,8 +78,8 @@
 .g-home .wrap{max-width:1240px;margin:0 auto}
 .g-home .sub{color:var(--sl);font-size:18px;margin:12px 0 0;max-width:62ch}
 .g-home .more{margin:14px 0 0;font-weight:700;font-size:15px}
-.g-home .more a{text-decoration:none;border-bottom:2px solid var(--y)}
-.g-home .more a:hover{background:var(--y);color:var(--g-on-mark)}
+.g-home .more a{text-decoration-thickness:1px;text-underline-offset:.2em}
+.g-home .more a:hover{text-decoration-thickness:2px}
 .g-home .cap{font-size:14px;color:var(--sl);margin:10px 0 0;max-width:92ch}
 .g-home :focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:6px}
 
@@ -89,7 +89,6 @@
 @media(max-width:900px){.g-home .hero{grid-template-columns:minmax(0,1fr)}}
 .g-home .pill{display:inline-block;font-size:13px;font-weight:800;padding:4px 11px;border-radius:999px;border:1.5px solid var(--ink);margin:0 0 18px}
 .g-home .hero h1{font-size:clamp(36px,5.4vw,66px);line-height:1.03;letter-spacing:-.01em;max-width:16ch}
-.g-home .mark{background:linear-gradient(transparent 80%,var(--y) 80%,var(--y) 94%,transparent 94%);padding:0 .04em;color:inherit}
 .g-home .lead{font-size:clamp(17px,1.6vw,20px);color:var(--sl);margin:20px 0 0;max-width:52ch}
 .g-home .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
 .g-home .btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:800;font-size:15.5px;text-decoration:none;transition:transform .15s}
