@@ -5,9 +5,9 @@ sidebar:
   order: 6
 ---
 
-[Dedalo](/reference/dedalo/) changes a live simulation without reaching into it. This realization sets the initial
-state of chosen radio units before an episode; the script runs the 4G/5G network twice, first with every cell on, then
-with the three 5G sectors of three sites asleep, and reads the radio-unit power back through SaveAble.
+[Dedalo](/reference/dedalo/) changes a live simulation without reaching into it. This realization sets the initial state
+of chosen radio units before an episode. The script runs the 4G/5G network twice, first with every cell on, then with
+the three 5G sectors of three sites asleep, and reads the radio-unit power back through SaveAble.
 
 ```python title="dedalo_shutdown.py"
 """Switch the 5G carriers of three sites off for one episode, through Dedalo, and compare the power."""
@@ -69,9 +69,9 @@ episode 1:   9 cells asleep, radio units draw 16.399 kW in total
 ```
 
 It took 19 s with the pairing cached. The three radio units save 268 W together, about 89 W each: a whole radio unit
-asleep loses its static power as well as its transmit power. Switching off one sector per site instead would save far
-less, as [Energy efficiency](/reference/energy-efficiency/#what-it-saves) explains.
+asleep loses its static power as well as its transmit power. One sector per site would save far less, as
+[Energy efficiency](/reference/energy-efficiency/#what-it-saves) explains.
 
-The state is applied in `process_static()`, before `configure()`, because it holds for the whole episode and the
-cells are rebuilt by `configure()`; no re-processing is needed. `process_realTime()` has nothing to do here, but
-every realization must define it.
+The state is applied in `process_static()`, before `configure()`: it holds for the whole episode, and `configure()`
+rebuilds the cells, so no re-processing is needed. `process_realTime()` has nothing to do here, but every realization
+must define it.

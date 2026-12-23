@@ -5,9 +5,9 @@ sidebar:
   order: 3
 ---
 
-The 3GPP TR 38.901 4G/5G multilayer scenario has two layers of 57 cells: a 4G coverage layer at 2 GHz on 19 sites
-500 m apart, and a 5G capacity layer at 3.5 GHz on 19 sites 200 m apart around its centre, both with explicit
-precoding. Copy the template and change four entries:
+The 3GPP TR 38.901 4G/5G multilayer scenario has two layers of 57 cells, both with explicit precoding: a 4G coverage
+layer at 2 GHz on 19 sites 500 m apart, and a 5G capacity layer at 3.5 GHz on 19 sites 200 m apart around its centre.
+Copy the template and change four entries:
 
 ```shell
 cp config.example.yml config-mfl.yml
@@ -25,12 +25,12 @@ args:
 python main.py config-mfl.yml
 ```
 
-It took 18 s here, with the cell pairing already cached by an earlier run of this scenario; a first run spends about
-74 s more computing it. At `log_level: 2` the log is short: the banner, `Episode = 0, Step = 0`, and the monitor's
-arrays, now of 570 UEs served by any of the 114 cells. The template's field selection produced the same seven
-datasets as before, about 3 MB, under the project name `3GPPTR38_901_4G_5G_multilayer_uniform`.
+It took 18 s here, with the cell pairing already cached by an earlier run of this scenario; a first run spends about 74
+s more computing it. At `log_level: 2` the log is short: the banner, `Episode = 0, Step = 0`, and the monitor's arrays,
+now of 570 UEs served by any of the 114 cells. The template's field selection gave the same seven datasets, about 3 MB,
+under the project name `3GPPTR38_901_4G_5G_multilayer_uniform`.
 
-GiuliaMfl associates every UE on the long-term channel first and then runs the per-PRB chain one layer at a time; in
-the [benchmark](/reference/performance/) of this scenario it took 7% less time and 35% less average GPU memory than
+GiuliaMfl first associates every UE on the long-term channel, then runs the per-PRB chain one layer at a time. In the
+[benchmark](/reference/performance/) of this scenario, it took 7% less time and 35% less average GPU memory than
 GiuliaStd. To compare, change `preset` back to `GiuliaStd`: both write under the same
 project name, so the second run replaces the first.

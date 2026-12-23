@@ -1,16 +1,17 @@
-/* Figures: charts, block diagrams and 3D scenes share one panel and one set of controls. */
+/* Figures: charts, block diagrams and 3D scenes share one panel and one set of controls.
+   Blocks are white with an ink border, the one that matters is yellow; controls are a segmented row
+   whose current item turns ink with a yellow number. */
 
 .g-fig {
 	margin: 2.25rem 0;
-	padding: 1.1rem 1.25rem 1rem;
+	padding: 1.2rem 1.35rem 1.1rem;
 	background: var(--g-surface);
 	border: 1px solid var(--g-hair);
 	border-radius: var(--g-radius);
-	box-shadow: var(--g-shadow);
 	color: var(--g-ink);
 }
 .g-fig.is-wide {
-	margin-inline: clamp(-2.5rem, -3vw, 0rem);
+	margin-inline: 0;
 }
 .g-fig-head {
 	display: flex;
@@ -24,7 +25,7 @@
 	margin: 0 !important;
 	font-family: var(--sl-font) !important;
 	font-size: 1.0625rem !important;
-	font-weight: 600 !important;
+	font-weight: 800 !important;
 	line-height: 1.35 !important;
 	color: var(--g-ink-strong);
 }
@@ -57,10 +58,10 @@
 .g-seg {
 	display: inline-flex;
 	flex-wrap: wrap;
-	padding: 3px;
+	padding: 4px;
 	gap: 2px;
-	border-radius: 10px;
-	background: var(--g-code-bg);
+	border-radius: 12px;
+	background: var(--g-surface);
 	box-shadow: inset 0 0 0 1px var(--g-hair);
 }
 .g-seg button,
@@ -68,33 +69,37 @@
 	appearance: none;
 	font: inherit;
 	font-size: 0.875rem;
+	font-weight: 700;
 	line-height: 1.2;
-	padding: 0.42rem 0.78rem;
-	min-height: 2.1rem;
+	padding: 0.45rem 0.8rem;
+	min-height: 2.4rem;
 	border: 0;
-	border-radius: 8px;
+	border-radius: 9px;
 	background: transparent;
-	color: var(--g-ink-2);
+	color: var(--g-ink);
 	cursor: pointer;
 	transition: background 160ms var(--g-ease), color 160ms var(--g-ease), transform 120ms var(--g-ease);
 }
 .g-seg button:hover,
 .g-btn:hover {
-	background: var(--g-accent-soft);
-	color: var(--g-ink);
+	background: var(--g-raise);
+	color: var(--g-ink-strong);
 }
 .g-seg button:active,
 .g-btn:active {
 	transform: translateY(1px) scale(0.985);
 }
 .g-seg button[aria-pressed='true'] {
-	background: var(--g-surface);
-	color: var(--g-ink-strong);
-	font-weight: 600;
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 0 0 1px var(--g-hair-2);
+	background: var(--g-ink);
+	color: var(--g-page);
+	font-weight: 800;
 }
 .g-btn {
-	box-shadow: inset 0 0 0 1px var(--g-hair-2);
+	box-shadow: inset 0 0 0 1.5px var(--g-ink);
+}
+/* Starlight spaces sibling blocks in prose; inside a control the buttons and groups sit on one line */
+.sl-markdown-content :is(.g-controls, .g-seg, .g-steps) > * {
+	margin-top: 0;
 }
 .g-seg-label {
 	font-size: 0.8125rem;
@@ -337,31 +342,62 @@
 	color: var(--g-ink-strong);
 }
 
-/* Stat tiles: label, value, unit at reading size */
+/* Stat tiles: a heavy rule, the value large, the label under it */
 .g-stats {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
-	gap: 0.75rem;
-	margin: 1.5rem 0;
+	grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+	gap: 1.25rem 1.5rem;
+	margin: 1.75rem 0;
+}
+/* Four tiles go two by two, never three and one: a column is at least half the row, and one column below 20rem */
+.g-stats:has(> .g-stat:nth-child(4):last-child) {
+	grid-template-columns: repeat(auto-fill, minmax(max(10rem, calc((100% - 1.5rem) / 2)), 1fr));
+}
+/* An award below a paper's title: the yellow mark, a medal, the award's name */
+.g-award {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	width: fit-content;
+	margin: 0;
+	padding: 0.3rem 0.85rem 0.3rem 0.6rem;
+	border-radius: 999px;
+	background: var(--g-mark);
+	color: var(--g-on-mark);
+	font-size: 0.875rem;
+	font-weight: 800;
+	line-height: 1.3;
+}
+.sl-markdown-content .sl-heading-wrapper + .g-award {
+	margin-top: 0.6rem;
+}
+.g-award svg {
+	flex: none;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.7;
+	stroke-linejoin: round;
 }
 .g-stat {
-	padding: 0.85rem 1rem 0.9rem;
-	border-radius: 12px;
-	background: var(--g-surface);
-	box-shadow: inset 0 0 0 1px var(--g-hair);
+	display: flex;
+	flex-direction: column-reverse;
+	justify-content: flex-end;
+	gap: 0.3rem;
+	padding-top: 0.7rem;
+	border-top: 2px solid var(--g-ink);
 }
 .g-stat-label {
 	display: block;
-	font-size: 0.86rem;
+	font-size: 0.9rem;
 	color: var(--g-ink-2);
-	line-height: 1.35;
+	line-height: 1.4;
 }
 .g-stat-value {
 	display: block;
-	margin-top: 0.3rem;
-	font-family: var(--g-font-display);
-	font-size: 1.9rem;
-	font-weight: 500;
+	font-family: var(--sl-font);
+	font-size: 2.1rem;
+	font-weight: 800;
+	letter-spacing: -0.015em;
 	line-height: 1.05;
 	color: var(--g-ink-strong);
 	font-variant-numeric: lining-nums tabular-nums;
@@ -369,7 +405,8 @@
 .g-stat-value small {
 	font-family: var(--sl-font);
 	font-size: 0.95rem;
-	font-weight: 500;
+	font-weight: 700;
+	letter-spacing: 0;
 	color: var(--g-ink-2);
 	margin-left: 0.2rem;
 }
@@ -387,13 +424,17 @@
 	border: 0;
 }
 .g-table-toggle {
-	margin-top: 0.55rem;
-	font-size: 0.85rem;
+	margin-top: 0.7rem;
+	font-size: 0.875rem;
 	color: var(--g-ink-2);
 }
 .g-table-toggle summary {
 	cursor: pointer;
 	width: fit-content;
+	font-weight: 700;
+}
+.g-table-toggle summary:hover {
+	color: var(--g-ink-strong);
 }
 @media (pointer: coarse) {
 	.g-table-toggle summary {
@@ -411,18 +452,23 @@
 	width: 100%;
 	height: auto;
 }
+/* Blocks: white with an ink border; tone 1 is the main chain (a heavier border), tone 2 what changes
+   or stands out (yellow), soft what is optional or outside (dashed), ink a filled block */
 .g-diagram .node rect,
 .g-diagram .node .box {
 	fill: var(--g-surface);
-	stroke: var(--g-hair-2);
-	stroke-width: 1.2;
-	transition: stroke 160ms var(--g-ease), fill 160ms var(--g-ease), opacity 160ms var(--g-ease);
+	stroke: var(--g-ink);
+	stroke-width: 2;
+	transition: stroke 160ms var(--g-ease), fill 160ms var(--g-ease), opacity 160ms var(--g-ease), stroke-width 160ms var(--g-ease);
 }
-.g-diagram .node.tone-1 rect { fill: color-mix(in oklab, var(--g-s1) 12%, var(--g-surface)); stroke: color-mix(in oklab, var(--g-s1) 55%, var(--g-surface)); }
-.g-diagram .node.tone-2 rect { fill: color-mix(in oklab, var(--g-s2) 12%, var(--g-surface)); stroke: color-mix(in oklab, var(--g-s2) 55%, var(--g-surface)); }
+.g-diagram .node.tone-1 rect { stroke-width: 2.6; }
+.g-diagram .node.tone-2 rect { fill: var(--g-mark); stroke: var(--g-ink); }
+.g-diagram .node.tone-2 text,
+.g-diagram .node.tone-2 .lbl,
+.g-diagram .node.tone-2 .t-mono { fill: var(--g-on-mark) !important; }
 .g-diagram .node.tone-ink rect { fill: var(--g-ink); stroke: var(--g-ink); }
 .g-diagram .node.tone-ink text { fill: var(--g-surface); }
-.g-diagram .node.tone-soft rect { fill: var(--g-code-bg); stroke: var(--g-hair); }
+.g-diagram .node.tone-soft rect { fill: var(--g-surface); stroke: var(--g-ink-2); stroke-width: 1.6; stroke-dasharray: 6 4; }
 .g-diagram .node text,
 .g-diagram .lbl {
 	font-family: var(--sl-font);
@@ -444,32 +490,32 @@
 	stroke-linejoin: round;
 }
 .g-diagram .node .t-strong {
-	font-weight: 600;
+	font-weight: 800;
 	fill: var(--g-ink-strong);
 }
 .g-diagram .group-box {
 	fill: none;
 	stroke: var(--g-hair-2);
-	stroke-width: 1;
-	stroke-dasharray: 4 4;
+	stroke-width: 1.5;
+	stroke-dasharray: 5 4;
 }
 .g-diagram .group-label {
 	font-family: var(--sl-font);
 	font-size: 14px;
-	font-weight: 600;
+	font-weight: 800;
 	fill: var(--g-ink-2);
 }
 .g-diagram .edge {
 	fill: none;
-	stroke: var(--g-axis);
-	stroke-width: 1.6;
+	stroke: var(--g-ink);
+	stroke-width: 1.7;
 	transition: stroke 160ms var(--g-ease), opacity 160ms var(--g-ease), stroke-width 160ms var(--g-ease);
 }
 .g-diagram .edge.dashed {
 	stroke-dasharray: 5 4;
 }
 .g-diagram .arrowhead {
-	fill: var(--g-axis);
+	fill: var(--g-ink);
 }
 .g-diagram [data-node] {
 	cursor: default;
@@ -482,27 +528,33 @@
 	opacity: 0.28;
 }
 .g-diagram [data-node].is-related rect {
-	stroke: var(--g-accent);
-	stroke-width: 2;
+	stroke: var(--g-ink);
+	stroke-width: 3.2;
 }
 .g-diagram .edge.is-related {
-	stroke: var(--g-accent);
-	stroke-width: 2.2;
+	stroke: var(--g-ink);
+	stroke-width: 2.6;
 }
+/* The block of the current step: a heavier border and a yellow wash */
 .g-diagram .node.is-active rect {
-	stroke: var(--g-accent);
-	stroke-width: 2.4;
+	stroke: var(--g-ink);
+	stroke-width: 3.4;
+}
+.g-diagram .node.is-active:not(.tone-2, .tone-ink) rect {
+	fill: color-mix(in oklab, var(--g-mark) 30%, var(--g-surface));
 }
 .g-diagram .pulse {
-	fill: var(--g-accent);
+	fill: var(--g-mark);
+	stroke: var(--g-ink);
+	stroke-width: 1.5;
 	pointer-events: none;
 }
 .g-diagram .meter-track {
-	fill: var(--g-code-bg);
+	fill: var(--g-raise);
 	stroke: none;
 }
 .g-diagram .meter-fill {
-	fill: var(--g-s1);
+	fill: var(--g-ink);
 	transform-box: fill-box;
 	transform-origin: left center;
 	transition: transform 600ms var(--g-ease);
@@ -511,8 +563,9 @@
 	fill: var(--g-bad);
 }
 .g-diagram .node.is-off rect {
-	fill: var(--g-code-bg);
-	stroke-dasharray: 3 3;
+	fill: var(--g-raise);
+	stroke: var(--g-ink-3);
+	stroke-dasharray: 4 4;
 }
 .g-diagram .node.is-off text {
 	fill: var(--g-ink-3);
@@ -537,29 +590,33 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.5rem 0.9rem;
-	margin-top: 0.7rem;
+	gap: 0.6rem 0.9rem;
+	margin-top: 0.9rem;
 }
 .g-steps {
 	display: inline-flex;
 	flex-wrap: wrap;
-	gap: 0.35rem;
+	gap: 2px;
+	padding: 4px;
+	border-radius: 12px;
+	box-shadow: inset 0 0 0 1px var(--g-hair);
 }
 .g-step {
 	appearance: none;
 	font: inherit;
-	font-size: 0.82rem;
+	font-size: 0.875rem;
+	font-weight: 700;
 	display: inline-flex;
 	align-items: center;
-	gap: 0.4rem;
-	padding: 0.3rem 0.6rem 0.3rem 0.3rem;
-	min-height: 2rem;
-	border-radius: 999px;
-	border: 1px solid var(--g-hair-2);
+	gap: 0.45rem;
+	padding: 0.35rem 0.75rem 0.35rem 0.4rem;
+	min-height: 2.4rem;
+	border-radius: 9px;
+	border: 0;
 	background: transparent;
-	color: var(--g-ink-2);
+	color: var(--g-ink);
 	cursor: pointer;
-	transition: background 160ms var(--g-ease), color 160ms var(--g-ease), border-color 160ms var(--g-ease);
+	transition: background 160ms var(--g-ease), color 160ms var(--g-ease);
 }
 .g-step b {
 	display: inline-grid;
@@ -567,40 +624,39 @@
 	width: 1.45rem;
 	height: 1.45rem;
 	border-radius: 50%;
-	background: var(--g-code-bg);
+	background: var(--g-raise);
 	color: var(--g-ink);
-	font-family: var(--sl-font-mono);
-	font-weight: 500;
+	font-family: var(--sl-font);
+	font-weight: 800;
 	font-size: 0.75rem;
 }
 .g-step:hover {
-	color: var(--g-ink);
-	border-color: var(--g-axis);
+	background: var(--g-raise);
 }
 .g-step[aria-current='true'] {
-	background: var(--g-accent-soft);
-	color: var(--g-ink-strong);
-	border-color: var(--g-accent);
+	background: var(--g-ink);
+	color: var(--g-page);
 }
 .g-step[aria-current='true'] b {
-	background: var(--g-accent);
-	color: var(--g-on-accent);
+	background: var(--g-mark);
+	color: var(--g-on-mark);
 }
 .g-play {
 	appearance: none;
 	display: inline-grid;
 	place-items: center;
-	width: 2.1rem;
-	height: 2.1rem;
+	width: 2.75rem;
+	height: 2.75rem;
 	border-radius: 50%;
-	border: 1px solid var(--g-hair-2);
+	border: 2px solid var(--g-ink);
 	background: transparent;
 	color: var(--g-ink);
 	cursor: pointer;
+	transition: background 140ms var(--g-ease), color 140ms var(--g-ease);
 }
 .g-play:hover {
-	border-color: var(--g-axis);
-	background: var(--g-accent-soft);
+	background: var(--g-ink);
+	color: var(--g-page);
 }
 .g-play svg {
 	width: 12px;
@@ -625,7 +681,7 @@
 	aspect-ratio: 16 / 9;
 	border-radius: 10px;
 	overflow: hidden;
-	background: radial-gradient(120% 90% at 50% 0%, color-mix(in oklab, var(--g-surface) 70%, var(--g-page)), var(--g-page));
+	background: var(--g-raise);
 	box-shadow: inset 0 0 0 1px var(--g-hair);
 }
 .g-scene-canvas canvas {
@@ -677,7 +733,7 @@
 
 @media (max-width: 50rem) {
 	.g-fig {
-		padding: 0.9rem 0.8rem 0.85rem;
+		padding: 0.95rem 0.85rem 0.9rem;
 		margin-inline: -0.25rem;
 	}
 	.g-fig.is-wide {
@@ -700,8 +756,8 @@
 }
 
 .g-diagram .node.is-hl rect {
-	stroke: var(--g-accent);
-	stroke-width: 2.4;
+	stroke: var(--g-ink);
+	stroke-width: 3.4;
 }
 .g-diagram .edge-label {
 	font-family: var(--sl-font);

@@ -5,9 +5,8 @@ sidebar:
   order: 4
 ---
 
-What a run exports is chosen in the `output.fields` list of the configuration, with `<ClassName>.<variable_name>` keys
-from the [catalog](/reference/output/#the-catalog). The template already selects a set; these three are the ones
-read below:
+The `output.fields` list of the configuration chooses what a run exports, with `<ClassName>.<variable_name>` keys from
+the [catalog](/reference/output/#the-catalog). The template already selects a set; these three are read below:
 
 ```yaml title="config.example.yml (excerpt)"
 output:
@@ -59,6 +58,6 @@ With pandas, ask only for the columns you need; Parquet reads just those:
 1140
 ```
 
-1,140 rows: 570 UEs in each of the two episodes. Index columns are always kept, whatever `fields` says, and each
-dataset has a `.schema.md` next to it listing every column and its type. The repository also has a notebook of reading
-examples, `scripts/read_outputs_examples.ipynb`.
+1,140 rows: 570 UEs in each of the two episodes. Index columns are always kept, whatever `fields` says. Each dataset has
+a `.schema.md` next to it with every column and its type. The repository also has a notebook of reading examples,
+`scripts/read_outputs_examples.ipynb`.

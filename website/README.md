@@ -23,7 +23,7 @@ imports nothing, so it runs without the simulator's dependencies.
 ## Where things are
 
 - `src/content/docs/`: the pages, in MDX. Links start with `/`; the base path is added at build time.
-- `src/pages/index.astro` and `src/components/home/`: the home page.
+- `src/pages/index.astro` and `src/lib/home/story.js`: the home page and the script that draws its figures.
 - `src/components/figures/`, `src/components/diagram/`, `src/components/scenes/`: charts, block diagrams and 3D scenes,
   drawn from the code in `src/lib/`.
 - `src/data/`: the measured numbers the figures plot, as JSON.

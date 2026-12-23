@@ -75,7 +75,7 @@ const story = [
 	<DNode id="output" {...N.output} title="Outputs" sub="SaveAble, monitor" tone="2" />
 
 	<Fragment slot="caption">
-		Init runs once and keeps the static network; processing runs at every step on top of it. The engine decides when
-		each module runs, so functions can live on different timescales while sharing one network state.
+		Init runs once and keeps the static network. Processing runs at every step on top of it. The engine decides when each
+		module runs, so modules keep their own timescales on one shared state.
 	</Fragment>
 </Diagram>

@@ -53,5 +53,5 @@ const hex = (cx: number, cy: number) =>
 		})}
 		<text x="320" y="322" text-anchor="middle" style="font-size: 14px; fill: var(--g-ink-2)">19 sites, 3 sectors each, 500 m apart</text>
 	</svg>
-	{Astro.slots.has('caption') ? <slot name="caption" /> : 'The 4G layer at 2 GHz is the coverage layer and the 5G layer at 3.5 GHz the capacity layer, 57 cells each, on the same masts of a two-tier hexagonal layout with 500 m between sites. A single-sector HAPS at 1.8 GHz covers the whole area from 20 km up, which is what lets terrestrial coverage cells switch off as well. Heights are not to scale.'}
+	{Astro.slots.has('caption') ? <slot name="caption" /> : '4G coverage layer at 2 GHz and 5G capacity layer at 3.5 GHz, 57 cells each, on the same masts of a two-tier hexagonal layout, 500 m between sites. A single-sector HAPS at 1.8 GHz covers the whole area from 20 km up, so terrestrial coverage cells can switch off too. Heights are not to scale.'}
 </Scene>

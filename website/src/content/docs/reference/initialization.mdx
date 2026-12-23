@@ -5,18 +5,16 @@ description: 'What the Giulia constructor builds once per run: the configuration
 
 import InitDiagram from '../../../components/figures/arch/InitDiagram.astro';
 
-Initialization separates what stays fixed during a run from what evolves with it. A base-station site, the
-geometry and orientation of an antenna array, the carrier of a cell: built once and never recomputed. Beam
-selection, antenna activation, anything that depends on UE positions, channel realizations, traffic or RRM
-decisions is left to [processing](/reference/processing/). Skipping recomputation saves both time and memory,
-most of all in long or repeated simulations.
+Initialization separates what stays fixed during a run from what changes. A site, the geometry and orientation of an
+antenna array, the carrier of a cell: built once, never recomputed. Beam selection, antenna activation and anything that
+depends on UE positions, channel realizations, traffic or RRM decisions is left to [processing](/reference/processing/).
+This saves time and memory, most of all in long or repeated simulations.
 
 ## The constructor
 
-Giulia is written in Python, and initialization is the constructor of the `Giulia` class. The two presets are two
-implementations of that class, in `giulia/presets/g_standard_preset.py` and
-`giulia/presets/g_multi_frequency_layer_preset.py`, with the same arguments and methods. The entry point picks one
-by name:
+Initialization is the constructor of the `Giulia` class, in Python. The two presets implement that class, in
+`giulia/presets/g_standard_preset.py` and `giulia/presets/g_multi_frequency_layer_preset.py`, with the same arguments
+and methods. The entry point picks one by name:
 
 ```python title="examples/giulia_EV.py"
 def get_giulia_class(preset: str):
@@ -32,8 +30,8 @@ Giulia = get_giulia_class("GiuliaStd")
 g = Giulia("GiuliaStd", "ITU_R_M2135_UMa")  # every other argument has a default
 ```
 
-Only the preset is required. The arguments describe the scenario (layout and propagation models), the UE
-population (region, distribution, mobility) and the execution:
+Only the preset is required. The other arguments describe the scenario (layout and propagation models), the UEs
+(region, distribution, mobility) and the execution:
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
@@ -52,21 +50,21 @@ population (region, distribution, mobility) and the execution:
 | `project_name` | `None` | prefix of the outputs; `None` derives it from scenario and distribution |
 | `enable_saveable` | `True` | the [SaveAble](/reference/output/) registration of the modules |
 
-Before building anything the constructor resolves the configuration: unspecified arguments take the values the
-scenario implies (the UE region of the scenario, a raised UE height for aerial scenarios), optional packages are
-probed so the Sionna channel is enabled only when Sionna is installed, and auxiliary data files are checked. If a
-cell asks for a propagation model that cannot be provided, the run stops with an explicit message.
+Before building anything, the constructor resolves the configuration. Unspecified arguments take the values the
+scenario implies, such as its UE region or a raised UE height for aerial scenarios. Optional packages are probed, so the
+Sionna channel is on only when Sionna is installed. Auxiliary data files are checked. If a cell asks for a propagation
+model that cannot be provided, the run stops with an explicit message.
 
-Giulia runs on PyTorch. The constructor uses a compatible GPU unless told not to and falls back to the CPU otherwise,
-and hands the device to the modules that do the heavy arithmetic, the channel and SINR chains.
+Giulia runs on PyTorch. The constructor uses a compatible GPU unless told not to, otherwise the CPU, and hands the
+device to the heavy modules: the channel and SINR chains.
 
 ## What gets built
 
 <InitDiagram />
 
-Most blocks follow one pattern: a class is instantiated, stored on the `Giulia` object, and its `process()` method
-runs at once, so the next block can use its output. The calls to `process()` are written in the preset itself, not
-hidden in the modules: the order stays visible in one place.
+Most blocks follow one pattern: a class is instantiated, stored on the `Giulia` object, and its `process()` runs at
+once, so the next block can use its output. The `process()` calls are written in the preset, not hidden in the
+modules, so the order is visible in one place.
 
 ```python title="giulia/presets/g_standard_preset.py (excerpt)"
 # The playground, then the network deployment, then the cell pairing
@@ -105,9 +103,9 @@ self.pairing_cell_obj.process()
 | Mutual information (MIESM only) | `mutual_informations.Mutual_Information` | `mi_obj` |
 | Shadowing map | `shadowing_maps.Shadowing_Map` | `shadowing_map_cell_obj` |
 
-A module is a class with two methods: the constructor stores references and settings, `process()` computes.
-During initialization `process()` runs immediately; during processing the same method is registered with the
-event-driven engine instead. A `rescheduling_us` of `-1` means "run once".
+A module is a class with two methods: the constructor stores references and settings, `process()` computes. During
+initialization `process()` runs at once; during processing, the same method is registered with the event-driven engine.
+A `rescheduling_us` of `-1` means "run once".
 
 ```python
 class Network:
@@ -120,10 +118,10 @@ class Network:
 
 ## One configuration object
 
-The first object the constructor creates is the simulation configuration, `Simulation_Config`, stored as
-`self.simulation_config_obj` and passed to almost every module. A module never decides how the simulation is
-configured, only how it behaves given that configuration, and the whole experiment sits in one inspectable object,
-which matters for reproducibility and for optimizers that adjust it. It holds five families of settings:
+The constructor first creates the simulation configuration, `Simulation_Config`, stored as `self.simulation_config_obj`
+and passed to almost every module. A module never decides how the simulation is configured, only how it behaves under
+that configuration. The whole experiment sits in one inspectable object, which helps reproducibility and the optimizers
+that adjust it. It holds five families of settings:
 
 1. **Scenario and network**: the arguments above, from which the deployment is built.
 2. **UE population**: a density of UEs per cell, plus aerial UEs and the share in hotspots when needed. A density,
@@ -137,10 +135,10 @@ which matters for reproducibility and for optimizers that adjust it. It holds fi
 
 ## The network table
 
-The network deployment describes the network as a table of engineered parameters, the `df_ep` dataframe: one row per
-cell, 96 fields per row, close to the engineering databases operators keep. That makes real network configurations
-importable, which is how the data-driven scenarios work, and keeps results interpretable in operational terms. Every
-module that needs a network parameter reads it here, so a new field reaches the whole chain at once.
+The network deployment is a table of engineered parameters, the `df_ep` dataframe: one row per cell, 96 fields per row,
+close to the engineering databases operators keep. So real network configurations can be imported, which is how the
+data-driven scenarios work, and results stay readable in operational terms. Every module reads its network parameters
+here, so a new field reaches the whole chain at once.
 
 | Group | Fields (examples) |
 | --- | --- |
@@ -157,34 +155,34 @@ module that needs a network parameter reads it here, so a new field reaches the 
 | Scheduling | `BS_scheduling_model` |
 | Energy features | `radio_enable_carrier_shutdown`, `radio_unit_initial_status` |
 
-Cells belong to sites, the places where antennas are installed; each is driven by a radio unit, which carries its
-carrier, and processed by a baseband unit. The distinction is not cosmetic: energy is consumed by equipment, so the
-power models work per radio and baseband unit, and a carrier shutdown means something only because the table says
-which radio unit carries which cell.
+Cells belong to sites, where the antennas are installed. Each cell is driven by a radio unit, which carries its
+carrier, and processed by a baseband unit. This matters: equipment consumes the energy, so the power models work per
+radio and baseband unit, and a carrier shutdown makes sense only because the table says which radio unit carries which
+cell.
 
-Because every field is per cell, a deployment need not be homogeneous: technology, carrier, antennas and even the
-propagation and fast-channel models can differ from cell to cell. That is how 4G, 5G and 6G layers coexist in one
-simulation, co-located or not, and it is the table GiuliaMfl splits by carrier frequency.
+Every field is per cell, so a deployment need not be homogeneous: technology, carrier, antennas and even the
+propagation and fast-channel models can differ between cells. That is how 4G, 5G and 6G layers coexist in one
+simulation, co-located or not. GiuliaMfl splits this table by carrier frequency.
 
-On top of the physical description the constructor assigns roles. The lowest downlink frequency present becomes the
-**coverage** layer and every higher one **capacity**: in the 4G/5G multilayer scenario, the 57 cells at 2.0 GHz are
-coverage and the 57 at 3.5 GHz capacity; in a single-carrier scenario every cell is coverage. RRM uses the roles: a
-capacity cell may switch off when its traffic can go elsewhere, a coverage cell keeps the service alive. With the
-[pairing](/reference/energy-efficiency/#cell-pairing), they are the static structure the energy-saving mechanisms work on.
+The constructor then assigns roles. The lowest downlink frequency becomes the **coverage** layer and every higher one
+**capacity**. In the 4G/5G multilayer scenario, the 57 cells at 2.0 GHz are coverage and the 57 at 3.5 GHz capacity; in
+a single-carrier scenario every cell is coverage. RRM uses the roles: a capacity cell may switch off when its traffic
+can go elsewhere; a coverage cell keeps the service alive. Roles and [pairing](/reference/energy-efficiency/#cell-pairing)
+are the static structure that energy saving works on.
 
 Each scenario has its own builder, which encodes the standardized layout: sites, sectors, antenna heights and
-orientations, carriers and propagation models. The assembled table is then checked for consistency, because an error
-found at construction is far easier to trace than one found mid-run.
+orientations, carriers and propagation models. The assembled table is checked for consistency: an error found at
+construction is far easier to trace than one found mid-run.
 
 ## Two kinds of static content
 
-The blocks above hold two different things. The **network description**, the table and everything derived from it
-(playground, arrays, codebooks, resources, relations between cells), is specific to the scenario and built from the
-configuration. The **reference data**, modulation and coding schemes, BLER-against-SINR curves, mutual-information
-tables and spatially correlated shadowing maps, is loaded from precomputed datasets.
+The blocks above hold two different things. The **network description** is the table and everything derived from it:
+playground, arrays, codebooks, resources, relations between cells. It is specific to the scenario and built from the
+configuration. The **reference data** is loaded from precomputed datasets: modulation and coding schemes,
+BLER-against-SINR curves, mutual-information tables and spatially correlated shadowing maps.
 
 They are static for different reasons. The network is static by assumption: the deployment is not expected to change
 during a run. The reference data is static by construction: it describes the physical layer, whatever the scenario.
-Loading it once is the abstraction that lets a system-level simulator evaluate links without simulating the physical
-layer, and the shadowing maps must keep their spatial correlation across the whole playground, which would be
-expensive to regenerate for each realization.
+Loading it once lets a system-level simulator evaluate links without simulating the physical layer. The shadowing maps
+must also keep their spatial correlation across the whole playground, which would be expensive to regenerate for each
+realization.

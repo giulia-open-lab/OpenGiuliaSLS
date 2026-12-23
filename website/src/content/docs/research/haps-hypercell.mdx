@@ -1,0 +1,68 @@
+---
+title: 'HAPS as a Hypercell'
+description: 'Carrier shutdown of coverage and capacity cells when a high-altitude platform covers the whole network, simulated with Giulia.'
+---
+
+import Stats from '../../../components/Stats.astro';
+
+_HAPS as a Hypercell: Enabling Coverage and Capacity Carrier Shutdown in Cellular Networks_. Matteo Bernabè, David
+López-Pérez, Nicola Piovesan. arXiv preprint, 2026.
+
+[arXiv](https://arxiv.org/abs/2607.06072) ·
+[Cite](/publications/#haps-as-a-hypercell-enabling-coverage-and-capacity-carrier-shutdown-in-cellular-networks)
+
+<Stats
+	items={[
+		{ label: 'Power saved by terrestrial shutdown alone, at best', value: '7.8', unit: '%' },
+		{ label: 'With the HAPS, early morning, low traffic', value: '12.5', unit: '%' },
+		{ label: 'With the HAPS, over 24 h, low traffic', value: '10.5', unit: '%' },
+		{ label: 'Mean rate lost, conservative thresholds', value: '1.3', unit: '%' },
+	]}
+/>
+
+## The question
+
+Carrier shutdown switches off underused cells, but only capacity cells may sleep: the coverage layer stays on. A
+high-altitude platform station (HAPS) acting as a Hypercell, one cell over the whole network, can take over coverage.
+The paper measures how much more power a network saves when its coverage cells may sleep too, and what it costs in
+rate.
+
+## The network in Giulia
+
+- **Terrestrial**: 19 tri-sector sites, 500 m apart, with a 4G cell (2 GHz, 20 MHz, 46 dBm) and a 5G cell (3.5 GHz,
+  100 MHz, 49 dBm, 32-element array) in each sector: 114 cells.
+- **HAPS**: one single-sector 5G radio at 1.8 GHz, with 100 MHz and 49 dBm, over the centre.
+- **Users**: up to 1026 active at the peak hour, half spread uniformly and half in 15 hotspots. The load follows the
+  EARTH daily profile, with a low and a high demand profile.
+- **Shutdown**: Giulia's [carrier shutdown](/reference/energy-efficiency/#carrier-shutdown). A cell sleeps when its PRB
+  load plus a paired coverage cell's is at most the shutdown threshold; that cell wakes it when its own load exceeds the
+  wake-up threshold.
+- **Thresholds**, shutdown and wake-up: conservative 0.10 and 0.60, balanced 0.30 and 0.70, aggressive 0.50 and 0.90.
+
+Two pairings place the HAPS:
+
+- **HAPS-NH**, non-hierarchical: the HAPS is the only coverage cell, and every terrestrial cell is a capacity cell
+  paired with it.
+- **HAPS-H**, hierarchical: 5G cells pair with 4G coverage cells, which pair with the HAPS and may sleep too.
+
+## Results
+
+Savings are against the same network with every cell on. Early morning is 4:00 to 7:00.
+
+|                                                       | HAPS-NH | HAPS-H |
+| ----------------------------------------------------- | ------: | -----: |
+| Power saved, early morning, low traffic, conservative |   12.2% |  12.0% |
+| Power saved, early morning, low traffic, aggressive   |   12.5% |  12.3% |
+| Power saved over 24 h, low traffic, aggressive        |   10.5% |  10.5% |
+| Power saved over 24 h, high traffic, aggressive       |    6.2% |   5.0% |
+| Mean rate lost, low traffic, conservative             |    1.3% |   1.3% |
+| Mean rate lost, low traffic, aggressive               |    5.1% |   9.6% |
+| Mean rate lost, high traffic, aggressive              |   13.0% |   6.5% |
+
+- Terrestrial shutdown alone saves up to 7.7–7.8% in the early morning, depending on the profile. With conservative
+  thresholds, the network with the HAPS draws 4.8% (NH) and 4.7% (H) less than with terrestrial shutdown alone.
+- Savings shrink as traffic grows: the best early-morning saving falls from 12.5% to 9.2%. HAPS-NH saves more at every
+  hour, but its aggressive profile loses 13.0% of the mean rate, against 6.5% for HAPS-H.
+- In HAPS-NH, the Hypercell becomes a bottleneck at high load. In both, decisions rest on local PRB loads alone, which
+  the paper finds insufficient to exploit the savings. [ComBO](/combo/) replaces them with a search over the whole
+  network.

@@ -35,6 +35,7 @@ export default defineConfig({
 			social: [{ icon: 'github', label: 'Giulia on GitHub', href: REPO }],
 			editLink: { baseUrl: `${REPO}/edit/main/website/` },
 			favicon: '/favicon.svg',
+			logo: { src: './src/assets/giulia-mark.svg' },
 			credits: false,
 			tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
 			customCss: [
@@ -50,9 +51,10 @@ export default defineConfig({
 			expressiveCode: {
 				themes: ['github-dark-dimmed', 'github-light'],
 				styleOverrides: {
-					borderRadius: '10px',
+					borderRadius: '12px',
+					borderColor: 'var(--g-hair)',
 					codeFontFamily: "'IBM Plex Mono', ui-monospace, monospace",
-					uiFontFamily: "'IBM Plex Sans', system-ui, sans-serif",
+					uiFontFamily: "'Manrope Variable', Manrope, system-ui, sans-serif",
 				},
 			},
 			sidebar: [
@@ -87,8 +89,16 @@ export default defineConfig({
 					collapsed: true,
 					items: [{ autogenerate: { directory: 'api' } }],
 				},
-				{ label: 'ComBO case study', slug: 'combo' },
-				{ label: 'Publications', slug: 'publications' },
+				{
+					label: 'Research',
+					items: [
+						{ label: 'Publications', slug: 'publications' },
+						{ label: 'ComBO', slug: 'combo' },
+						{ label: 'HAPS as a Hypercell', slug: 'research/haps-hypercell' },
+						{ label: '6G on a real network', slug: 'research/fr3-real-deployment' },
+						{ label: 'Multi-layer 6G', slug: 'research/fr3-multilayer' },
+					],
+				},
 			],
 		}),
 	],

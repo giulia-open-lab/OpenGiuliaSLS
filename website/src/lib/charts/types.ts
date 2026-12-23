@@ -139,6 +139,7 @@ export interface ScatterSpec {
 	width: number;
 	height: number;
 	margin: Margin;
+	xMin?: number; // 0 when absent
 	xMax: number;
 	yMin: number;
 	yMax: number;

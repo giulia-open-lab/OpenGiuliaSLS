@@ -6,7 +6,7 @@ sidebar:
 ---
 
 The entry point is a thin layer over three calls: the constructor, `configure()` and `run_simulation()`. Writing them
-yourself gives full control of the timeline: here, two episodes of three one-second steps each.
+yourself gives full control of the timeline: here, two episodes of three one-second steps.
 
 ```python title="direct_loop.py"
 import os
@@ -46,7 +46,7 @@ episode 1, step 1: 570 UEs, mean 7.78 Mbps, 5th percentile 1.71 Mbps
 episode 1, step 2: 570 UEs, mean 7.76 Mbps, 5th percentile 1.72 Mbps
 ```
 
-Within an episode the UEs stay where they are and only the fast fading changes; each new episode places them again,
-with the next seed. `run_simulation()` returns the throughput of every step so far in the episode, 570 values after
-the first step, 1,140 after the second, so the script keeps the last 570. No files are written: exporting is the entry
-point's job, through the output object described in [Output and SaveAble](/reference/output/).
+Within an episode, the UEs stay put and only the fast fading changes; each new episode places them again, with the next
+seed. `run_simulation()` returns the throughput of every step so far in the episode: 570 values after the first step,
+1,140 after the second. So the script keeps the last 570. No files are written: exporting is the entry point's job,
+through the output object of [Output and SaveAble](/reference/output/).

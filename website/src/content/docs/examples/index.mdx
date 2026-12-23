@@ -6,8 +6,8 @@ sidebar:
 ---
 
 Each example is complete: save the file in the root of your clone, run it there with the `giulia` environment active,
-and compare with the output shown, which comes from a fresh clone on Ubuntu with an RTX 6000 Ada. Numbers can differ
-in the last digits on other hardware or library versions.
+and compare with the output shown. The outputs come from a fresh clone on Ubuntu with an RTX 6000 Ada; the last digits
+can differ on other hardware or library versions.
 
 | Example | What it shows | Time |
 | --- | --- | --- |
@@ -19,5 +19,5 @@ in the last digits on other hardware or library versions.
 | [Switch cells off with Dedalo](/examples/dedalo-shutdown/) | a minimal Dedalo realization and the power it saves | 19 s |
 | [Run the tests](/examples/tests/) | the unit and pipeline tests, and what the regression suite needs | 1 s to 4 min |
 
-The times include starting Python and building the network. The multilayer examples reuse the cell pairing cached by
-an earlier run of that scenario; without it, the first run adds about 74 s.
+The times include starting Python and building the network. The multilayer examples reuse the cell pairing cached by an
+earlier run of that scenario; without it, the first run takes about 74 s more.

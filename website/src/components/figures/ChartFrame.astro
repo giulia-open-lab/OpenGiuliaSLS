@@ -23,9 +23,10 @@ interface Props {
 	table: { head: string[]; rows: (string | number)[][] };
 	wide?: boolean;
 	take?: boolean;
+	scrollEnd?: boolean; // on phones, where the plot scrolls sideways, start at its right end
 }
 
-const { spec, title, sub, legend, controls, table, wide = false, take = false } = Astro.props;
+const { spec, title, sub, legend, controls, table, wide = false, take = false, scrollEnd = false } = Astro.props;
 const color = (cls: string) => `var(--g-${cls})`;
 ---
 
@@ -66,7 +67,7 @@ const color = (cls: string) => `var(--g-${cls})`;
 			</ul>
 		)
 	}
-	<div class="g-plot is-pending">
+	<div class="g-plot is-pending" data-scroll={scrollEnd ? 'end' : undefined}>
 		<svg viewBox={`0 0 ${spec.width} ${spec.height}`} width={spec.width} height={spec.height} role="img" aria-label={spec.label}></svg>
 		<div class="g-tip" aria-hidden="true"></div>
 	</div>
