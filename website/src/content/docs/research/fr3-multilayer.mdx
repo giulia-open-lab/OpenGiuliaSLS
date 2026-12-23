@@ -1,0 +1,65 @@
+---
+title: 'Capacity and power of multi-layer 6G'
+description: 'IEEE ICC 2025, Best Paper Award: what a 6G layer in the upper mid-band adds to a 4G and 5G network, in rate and in power, simulated with Giulia.'
+---
+
+import Stats from '../../../components/Stats.astro';
+import Award from '../../../components/Award.astro';
+
+<Award>Best Paper Award · IEEE ICC 2025 · Mobile and Wireless Networks</Award>
+
+_Capacity and Power Consumption of Multi-Layer 6G Networks Using the Upper Mid-Band_. David López-Pérez, Nicola
+Piovesan, Giovanni Geraci. IEEE ICC 2025, pp. 747–752.
+
+[Paper](https://doi.org/10.1109/ICC52391.2025.11160771) · [arXiv](https://arxiv.org/abs/2411.09660) ·
+[Award](https://www.iteam.upv.es/david-lopez-perez-wins-best-paper-award-at-ieee-icc-2025/) ·
+[Cite](/publications/#capacity-and-power-consumption-of-multi-layer-6g-networks-using-the-upper-mid-band)
+
+<Stats
+	items={[
+		{ label: 'Median UE rate, 5G macro cells', value: '24.95', unit: 'Mbps' },
+		{ label: 'The same, against 4G macro cells', value: '7.21', unit: '×' },
+		{ label: 'Median UE rate, with 6G pico cells at hotspots', value: '301.06', unit: 'Mbps' },
+		{ label: '95th-percentile UE rate, same network', value: '1.36', unit: 'Gbps' },
+	]}
+/>
+
+## The question
+
+6G is expected to use the upper mid-band (FR3, 7–24 GHz) with arrays of over a hundred antennas. The paper measures
+what such a layer adds to a 4G and 5G network, in rate and in power, and compares placing it on existing sites with
+placing it closer to the users.
+
+## The network in Giulia
+
+Giulia, calibrated with 3GPP models, simulates seven networks built from these layers:
+
+- **Sites**: 3GPP two-tier grids of 19 tri-sector sites, urban macro (UMa) 500 m apart and urban micro (UMi) 200 m
+  apart, plus one site in each of 19 hotspots.
+- **Carriers**: 4G at 2 GHz with 20 MHz, 5G at 3.5 GHz with 100 MHz, 6G at 10 GHz with 200 MHz.
+- **Radios**: 4G macro with 8 TRX at 46 dBm; 5G macro with 64 TRX at 49 dBm; 5G micro with 64 TRX at 44 dBm; 6G micro
+  with 128 TRX at 44 dBm; 6G pico with 128 TRX at 41 dBm.
+- **Users**: 80, 40 and 20 UEs per sector from the centre outwards, and 30 in each hotspot.
+- **Association**: the strongest SSB beam, then reselection to the highest-priority layer, 6G first, whose beam is
+  above −108 dBm for 6G or −110 dBm for 5G.
+- **Power**: a model of single- and multi-carrier base stations, from baseband to power amplifier.
+
+## Results
+
+Square brackets mark layers on the same sites.
+
+| Network                            | Result                                                 |
+| ---------------------------------- | ------------------------------------------------------ |
+| 5G UMa                             | median UE rate 24.95 Mbps, 7.21× that of 4G UMa        |
+| [4G UMa + 5G UMa]                  | median +6.68% over 5G UMa                              |
+| 4G UMa + 5G UMi                    | median +15.47% over 5G UMa                             |
+| 4G UMa + 5G UMi, with macro radios | median +23.29% over 5G UMa                             |
+| 4G UMa + [5G UMi + 6G UMi]         | median 99.64 Mbps; power +33% over [4G UMa + 5G UMa]   |
+| 4G UMa + 5G UMi + 6G at hotspots   | median 301.06 Mbps, 95th percentile 1.36 Gbps          |
+
+- 5G on micro sites, closer to the users, gains more than 5G on the 4G sites.
+- 6G pico cells at the hotspots give the highest rates, at a modest power cost: their static power is low.
+- Using 6G well takes two settings: priority-based reselection, which moves UEs to it, and the CSI-RS beam
+  configuration, since many beams may otherwise go unused.
+
+A [real network](/research/fr3-real-deployment/) is the follow-up: the same questions on a commercial deployment.

@@ -3,21 +3,81 @@ title: Publications
 description: 'Research built on Giulia, with references ready to cite.'
 ---
 
+import Award from '../../components/Award.astro';
+
+Research that uses Giulia as its simulator, newest first.
+
 ## ComBO: Community Bayesian Optimization for Carrier Shutdown in HAPS-Hypercell Networks
 
-Matteo Bernabè, Leonardo Spampinato, David López-Pérez, Nicola Piovesan
+Matteo Bernabè, Leonardo Spampinato, David López-Pérez, Nicola Piovesan. Submitted to IEEE ICC 2027, under review.
 
-Submitted to the IEEE International Conference on Communications (ICC) 2027; under review.
-
-The paper splits the carrier-shutdown problem of a whole terrestrial network into communities of interacting cells,
-found on the fallback graph of Giulia's cell pairing. It optimizes them with trust-region Bayesian optimization in a
-Giulia digital twin. The [case study](/combo/) presents its method and results.
+Chooses which cells of a whole network sleep under a HAPS Hypercell, community by community, in a Giulia digital twin.
+[Overview](/combo/) · [arXiv](https://arxiv.org/abs/2611.14761)
 
 ```bibtex
-@unpublished{bernabe2027combo,
-  author = {Bernab{\`e}, Matteo and Spampinato, Leonardo and L{\'o}pez-P{\'e}rez, David and Piovesan, Nicola},
-  title  = {{ComBO}: Community {B}ayesian Optimization for Carrier Shutdown in {HAPS}-Hypercell Networks},
-  note   = {Submitted to IEEE International Conference on Communications (ICC) 2027, under review},
-  year   = {2026}
+@misc{bernabe2027combo,
+  author        = {Bernab{\`e}, Matteo and Spampinato, Leonardo and L{\'o}pez-P{\'e}rez, David and Piovesan, Nicola},
+  title         = {{ComBO}: Community {B}ayesian Optimization for Carrier Shutdown in {HAPS}-Hypercell Networks},
+  note          = {Submitted to IEEE International Conference on Communications (ICC) 2027, under review},
+  year          = {2026},
+  eprint        = {2611.14761},
+  archivePrefix = {arXiv}
+}
+```
+
+## HAPS as a Hypercell: Enabling Coverage and Capacity Carrier Shutdown in Cellular Networks
+
+Matteo Bernabè, David López-Pérez, Nicola Piovesan. arXiv preprint, 2026.
+
+Lets coverage cells sleep too when a HAPS covers the whole network, and measures the power saved and the rate lost.
+[Overview](/research/haps-hypercell/) · [arXiv](https://arxiv.org/abs/2607.06072)
+
+```bibtex
+@misc{bernabe2026haps,
+  author        = {Bernab{\`e}, Matteo and L{\'o}pez-P{\'e}rez, David and Piovesan, Nicola},
+  title         = {{HAPS} as a Hypercell: Enabling Coverage and Capacity Carrier Shutdown in Cellular Networks},
+  year          = {2026},
+  eprint        = {2607.06072},
+  archivePrefix = {arXiv}
+}
+```
+
+## Capacity and Energy Trade-Offs in FR3 6G Networks Using Real Deployment Data
+
+David López-Pérez, Nicola Piovesan, Matteo Bernabè. IEEE Communications Magazine, 2026, accepted for publication.
+
+Adds an upper mid-band 6G layer to a commercial 4G and 5G network and compares where to place it.
+[Overview](/research/fr3-real-deployment/) · [Paper](https://doi.org/10.1109/MCOM.001.2600043) ·
+[arXiv](https://arxiv.org/abs/2601.13993)
+
+```bibtex
+@article{lopezperez2026fr3,
+  author  = {L{\'o}pez-P{\'e}rez, David and Piovesan, Nicola and Bernab{\`e}, Matteo},
+  title   = {Capacity and Energy Trade-Offs in {FR3} {6G} Networks Using Real Deployment Data},
+  journal = {IEEE Communications Magazine},
+  note    = {Accepted for publication},
+  year    = {2026},
+  doi     = {10.1109/MCOM.001.2600043}
+}
+```
+
+## Capacity and Power Consumption of Multi-Layer 6G Networks Using the Upper Mid-Band
+
+<Award>Best Paper Award · IEEE ICC 2025 · Mobile and Wireless Networks</Award>
+
+David López-Pérez, Nicola Piovesan, Giovanni Geraci. IEEE ICC 2025, pp. 747–752.
+
+Measures the rate and power that 6G layers add to a 4G and 5G network in 3GPP layouts.
+[Overview](/research/fr3-multilayer/) · [Paper](https://doi.org/10.1109/ICC52391.2025.11160771) ·
+[arXiv](https://arxiv.org/abs/2411.09660)
+
+```bibtex
+@inproceedings{lopezperez2025multilayer,
+  author    = {L{\'o}pez-P{\'e}rez, David and Piovesan, Nicola and Geraci, Giovanni},
+  title     = {Capacity and Power Consumption of Multi-Layer {6G} Networks Using the Upper Mid-Band},
+  booktitle = {Proc. IEEE International Conference on Communications (ICC)},
+  year      = {2025},
+  pages     = {747--752},
+  doi       = {10.1109/ICC52391.2025.11160771}
 }
 ```

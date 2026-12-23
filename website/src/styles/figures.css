@@ -346,6 +346,31 @@
 	gap: 1.25rem 1.5rem;
 	margin: 1.75rem 0;
 }
+/* An award below a paper's title: the yellow mark, a medal, the award's name */
+.g-award {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	width: fit-content;
+	margin: 0;
+	padding: 0.3rem 0.85rem 0.3rem 0.6rem;
+	border-radius: 999px;
+	background: var(--g-mark);
+	color: var(--g-on-mark);
+	font-size: 0.875rem;
+	font-weight: 800;
+	line-height: 1.3;
+}
+.sl-markdown-content .sl-heading-wrapper + .g-award {
+	margin-top: 0.6rem;
+}
+.g-award svg {
+	flex: none;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.7;
+	stroke-linejoin: round;
+}
 .g-stat {
 	display: flex;
 	flex-direction: column-reverse;

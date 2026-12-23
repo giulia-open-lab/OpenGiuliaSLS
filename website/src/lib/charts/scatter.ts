@@ -31,7 +31,7 @@ export class ScatterChart implements Chart {
 		this.tip = root.querySelector('.g-tip')!;
 		this.take = root.closest('.g-fig')?.querySelector('.g-take') ?? null;
 		const { width: W, height: H, margin: M } = spec;
-		this.X = linearScale(0, spec.xMax, M.l, W - M.r);
+		this.X = linearScale(spec.xMin ?? 0, spec.xMax, M.l, W - M.r);
 		this.Y = linearScale(spec.yMin, spec.yMax, H - M.b, M.t);
 		this.drawAxes();
 		const gPoints = S('g', {}, this.svg);
@@ -88,7 +88,7 @@ export class ScatterChart implements Chart {
 		text(g, M.l, M.t - 14, this.spec.yTitle, 'axis-title', 'start');
 		// Guides y = x + c, clipped to the plot box
 		for (const guide of guides ?? []) {
-			const x0 = Math.max(0, this.spec.yMin - guide.c), x1 = Math.min(this.spec.xMax, this.spec.yMax - guide.c);
+			const x0 = Math.max(this.spec.xMin ?? 0, this.spec.yMin - guide.c), x1 = Math.min(this.spec.xMax, this.spec.yMax - guide.c);
 			if (x1 <= x0) continue;
 			S('line', { x1: this.X(x0), y1: this.Y(x0 + guide.c), x2: this.X(x1), y2: this.Y(x1 + guide.c), class: 'refline', style: 'stroke-width: 1; opacity: .7' }, g);
 			text(g, this.X(x1) - 4, this.Y(x1 + guide.c) + 14, guide.label, 'note', 'end');

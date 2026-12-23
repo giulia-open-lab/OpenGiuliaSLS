@@ -1,19 +1,16 @@
 ---
 /* The home page. Starlight's frame (header, search, theme, footer) around an opening and a short story, one band per
    idea, each with a live figure: the run the template produces, the architecture, the channel families, the event
-   engine, time and memory, carrier shutdown, Dedalo, the ComBO study and the simulator built from Python.
-   The figures are drawn by src/lib/home/story.js from the data below, taken from src/data. */
+   engine, time and memory, carrier shutdown, Dedalo and the simulator built from Python; then the publications that
+   use it. The figures are drawn by src/lib/home/story.js from the data below, taken from src/data. */
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import run from '../data/home-run.json';
 import perf from '../data/performance.json';
-import combo from '../data/combo.json';
+import Award from '../components/Award.astro';
 import { href, REPO } from '../site.mjs';
 import '../styles/home.css';
 
-type Row = { reward: number; active_cells: number; power: number; sat_mean: number; sat_p5: number };
-
-/* The data the figures read: the recorded run, the performance of the two scenarios, the four methods of ComBO */
-const METHODS = ['ComBO', 'BO', 'No CS', 'All Off'];
+/* The data the figures read: the recorded run and the performance of the two scenarios */
 const G = {
 	run: { isd: run.isd_m, shifts: run.shifts_m, cells: run.cells, ues: run.ues, stats: run.stats },
 	perf: {
@@ -23,29 +20,11 @@ const G = {
 		init: perf.init_s,
 		top: perf.top_modules_multilayer,
 	},
-	combo: {
-		scenarios: combo.scenarios.map((s) => ({
-			traffic: s.traffic,
-			hour: s.hour,
-			rows: Object.fromEntries(
-				METHODS.map((m) => {
-					const { config, ...row } = s.rows.find((r) => r.config === m)!;
-					return [m, row];
-				}),
-			) as Record<string, Row>,
-		})),
-		cells: combo.terrestrial_cells,
-		runs: combo.runs_averaged,
-	},
 };
 
 /* The figures of the opening, from the same data */
 const st = run.stats;
 const ep = perf.scenarios.uma.episode.GiuliaStd;
-const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
-const power = (m: string) => mean(G.combo.scenarios.map((s) => s.rows[m].power));
-const vsBO = Math.round((power('ComBO') / power('BO') - 1) * 100);
-const minus = (v: number | string) => String(v).replace('-', '−');
 
 /* The arrows of the three block diagrams: from, to, and optionally a style (ds dashed), a route (mid, under),
    a label and vertical offsets at either end */
@@ -92,6 +71,39 @@ const EDGES = {
 };
 const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
 
+/* The publications that use Giulia, newest first; each card opens the page on its study. An award shows below the title */
+const PAPERS: { page: string; venue: string; title: string; authors: string; line: string; award?: string }[] = [
+	{
+		page: '/combo/',
+		venue: 'IEEE ICC 2027 · under review',
+		title: 'ComBO: Community Bayesian Optimization for Carrier Shutdown in HAPS-Hypercell Networks',
+		authors: 'Matteo Bernabè, Leonardo Spampinato, David López-Pérez, Nicola Piovesan',
+		line: 'Which cells of a whole network sleep, chosen community by community in a Giulia digital twin.',
+	},
+	{
+		page: '/research/haps-hypercell/',
+		venue: 'arXiv preprint · 2026',
+		title: 'HAPS as a Hypercell: Enabling Coverage and Capacity Carrier Shutdown in Cellular Networks',
+		authors: 'Matteo Bernabè, David López-Pérez, Nicola Piovesan',
+		line: 'A HAPS takes over coverage, so that coverage cells may sleep too.',
+	},
+	{
+		page: '/research/fr3-real-deployment/',
+		venue: 'IEEE Communications Magazine · 2026',
+		title: 'Capacity and Energy Trade-Offs in FR3 6G Networks Using Real Deployment Data',
+		authors: 'David López-Pérez, Nicola Piovesan, Matteo Bernabè',
+		line: 'Where to add 6G to a commercial 4G and 5G network, and at what energy cost.',
+	},
+	{
+		page: '/research/fr3-multilayer/',
+		venue: 'IEEE ICC 2025',
+		award: 'Best Paper Award',
+		title: 'Capacity and Power Consumption of Multi-Layer 6G Networks Using the Upper Mid-Band',
+		authors: 'David López-Pérez, Nicola Piovesan, Giovanni Geraci',
+		line: 'What 6G layers in the upper mid-band add to a 4G and 5G network, in rate and in power.',
+	},
+];
+
 const AUTHORS = [
 	{ name: 'Matteo Bernabè', email: 'matteo.bernabe@iteam.upv.es' },
 	{ name: 'David López-Pérez', email: 'd.lopez@iteam.upv.es' },
@@ -135,9 +147,7 @@ const AUTHORS = [
 					<li style="--i:0"><b>{st.n_ue}</b><span>UEs on {st.n_cell} cells, first episode of the template</span></li>
 					<li style="--i:1"><b>{(ep.configure_s + ep.simulation_s).toFixed(2)} s</b><span>to simulate that episode</span></li>
 					<li style="--i:2"><b>5</b><span>families of 3GPP and ITU-R channel models</span></li>
-					<li style="--i:3">
-						<b>{minus(vsBO)}%</b><span>terrestrial power with ComBO, a study built on Giulia, against global BO</span>
-					</li>
+					<li style="--i:3"><b>48</b><span>scenario and propagation configurations</span></li>
 				</ul>
 			</div>
 		</header>
@@ -355,24 +365,12 @@ const AUTHORS = [
 			</div>
 		</section>
 
-		<section class="band" id="combo">
-			<div class="wrap">
-				<h2>A study built on it: ComBO</h2>
-				<p class="sub">
-					ComBO, built on Giulia, decides which cells sleep, one community of interacting cells at a time, in a network of
-					19 sites with a 4G coverage layer and a 5G capacity layer under a HAPS.
-				</p>
-				<ul class="combo-kf" id="cb-kf"></ul>
-				<div class="ch" id="cb-chart"></div>
-				<p class="more"><a href={href('/combo/')}>The case study →</a></p>
-			</div>
-		</section>
-
 		<section class="band" id="python">
 			<div class="wrap">
 				<h2>Or build it from Python</h2>
 				<p class="sub">
-					Saved in the repository root, these lines build the same network and simulate one second of it.
+					Giulia is written in Python, parts of it in PyTorch. Saved in the repository root, these lines build the same
+					network and simulate one second of it.
 				</p>
 				<div class="code">
 					<div class="code-h"><span>first_step.py</span><button class="copy" type="button" id="copy">Copy</button></div>
@@ -384,6 +382,30 @@ const AUTHORS = [
 					<a class="btn" href={href('/start/')}>Get started</a>
 					<a class="btn ghost" href={href('/examples/')}>Examples</a>
 				</div>
+			</div>
+		</section>
+
+		<section class="band" id="research">
+			<div class="wrap">
+				<h2>Publications related to Giulia</h2>
+				<p class="sub">Research that uses Giulia as its simulator.</p>
+				<ul class="papers">
+					{
+						PAPERS.map((p) => (
+							<li class="paper">
+								<p class="paper-k">{p.venue}</p>
+								<h3>
+									<a href={href(p.page)}>{p.title}</a>
+								</h3>
+								{p.award && <Award>{p.award}</Award>}
+								<p class="paper-a">{p.authors}</p>
+								<p class="paper-s">{p.line}</p>
+								<p class="paper-go" aria-hidden="true">Read the study →</p>
+							</li>
+						))
+					}
+				</ul>
+				<p class="more"><a href={href('/publications/')}>Publications and citations →</a></p>
 			</div>
 		</section>
 

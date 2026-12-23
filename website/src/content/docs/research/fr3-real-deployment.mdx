@@ -1,0 +1,57 @@
+---
+title: '6G trade-offs on a real network'
+description: 'IEEE Communications Magazine: the capacity and energy of an upper mid-band 6G layer added to a commercial 4G and 5G network, simulated with Giulia.'
+---
+
+import Stats from '../../../components/Stats.astro';
+import RealDeploymentChart from '../../../components/figures/research/RealDeploymentChart.astro';
+
+_Capacity and Energy Trade-Offs in FR3 6G Networks Using Real Deployment Data_. David López-Pérez, Nicola Piovesan,
+Matteo Bernabè. IEEE Communications Magazine, 2026, accepted for publication.
+
+[Paper](https://doi.org/10.1109/MCOM.001.2600043) · [arXiv](https://arxiv.org/abs/2601.13993) ·
+[Cite](/publications/#capacity-and-energy-trade-offs-in-fr3-6g-networks-using-real-deployment-data)
+
+<Stats
+	items={[
+		{ label: 'Commercial 4G and 5G cells, over 6.2 km²', value: '249' },
+		{ label: 'Mean UE throughput as deployed, at the peak hour', value: '25.34', unit: 'Mbps' },
+		{ label: 'With 6G pico cells at the hotspots', value: '9.5', unit: '×' },
+		{ label: 'Network power for it', value: '+59', unit: '%' },
+	]}
+/>
+
+## The question
+
+The [ICC 2025 study](/research/fr3-multilayer/) used 3GPP layouts. This one starts from a commercial 4G and 5G network
+in a dense urban area in China. It asks where a 6G layer in the upper mid-band should go, and with how much bandwidth
+and how many transceivers, to gain the most throughput for the power it adds.
+
+## The network in Giulia
+
+- **4G, as deployed**: 204 LTE cells on 47 sites, in five bands from 1.815 to 2.62 GHz; 184 cells with 20 MHz and 20
+  with 10 MHz; 40 to 52 dBm and 2 to 64 transceivers per cell.
+- **5G, as deployed**: 45 NR cells on 15 other sites, at 2.703 GHz with 100 MHz and 64 transceivers; 51.3 to 54.7 dBm.
+- **6G, added**: 45 cells at 10 GHz, with 200 or 400 MHz and 128 or 256 transceivers. Either on the 5G sites at
+  55 dBm, or at 15 traffic hotspots, as micro cells at 55 dBm or pico cells at 52 dBm.
+- **Users**: 3604 active UEs at the peak hour, with the measured per-cell load and random positions in each cell, plus
+  40 UEs in each hotspot; 80% indoors.
+- **Association**: the strongest SSB beam, then reselection to 5G above −110 dBm and to 6G above −108 dBm.
+- **Power**: a neural network trained on commercial radios. For 6G, the 5G model scaled by conservative efficiency
+  gains, so 6G power is a lower bound.
+
+Giulia gives every cell its own radio, so the real cells keep their band, power and array. The deployment data are
+confidential.
+
+## Results
+
+<RealDeploymentChart />
+
+- Adding 5G to 4G raises the mean by 77% and the 5th percentile 2.4-fold.
+- Every 6G option multiplies the throughput, while power grows far less.
+- With every radio, cells at the hotspots beat cells on the 5G sites: more throughput for less power. Micro cells give
+  the most throughput, pico cells the least power.
+- 400 MHz with 128 transceivers gives more throughput than 200 MHz with 256, for slightly less power: doubling the
+  transceivers adds a hardware power penalty that can outweigh the wider band.
+- What FR3 delivers depends mostly on deployment: placing 6G by traffic and proximity gives the most throughput per
+  watt.

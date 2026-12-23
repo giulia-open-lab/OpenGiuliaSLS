@@ -1,0 +1,151 @@
+---
+/* Mean UE throughput against network power for the 4G and 5G network as deployed and the three ways of adding 6G,
+   one view per 6G radio: its bandwidth and its transceivers, the two controls. The numbers are Table 2 of the IEEE
+   Communications Magazine article. */
+import ChartFrame from '../ChartFrame.astro';
+import type { ScatterSpec, ScatterView, SeriesClass } from '../../../lib/charts/types';
+import { fmt } from '../../../lib/svg';
+
+type Row = { mean: number; p5: number; p50: number; p95: number; power: number };
+
+const BASE: Record<string, Row> = {
+	'4g': { mean: 14.33, p5: 0.4, p50: 4.79, p95: 61.79, power: 112 },
+	'4g5g': { mean: 25.34, p5: 0.95, p50: 9.27, p95: 105.55, power: 160 },
+};
+const RADIOS: { key: string; label: string; rows: Record<string, Row> }[] = [
+	{
+		key: '200|128',
+		label: '200 MHz, 128 TRX',
+		rows: {
+			co: { mean: 78.93, p5: 1.62, p50: 28.7, p95: 324.31, power: 238 },
+			umi: { mean: 95.99, p5: 1.96, p50: 41.82, p95: 365.78, power: 228 },
+			upi: { mean: 94.18, p5: 1.73, p50: 37.24, p95: 376.62, power: 215 },
+		},
+	},
+	{
+		key: '200|256',
+		label: '200 MHz, 256 TRX',
+		rows: {
+			co: { mean: 109.38, p5: 1.76, p50: 37.82, p95: 457.53, power: 270 },
+			umi: { mean: 142.44, p5: 2.32, p50: 61.2, p95: 573.16, power: 255 },
+			upi: { mean: 135.43, p5: 1.94, p50: 51.74, p95: 544.68, power: 245 },
+		},
+	},
+	{
+		key: '400|128',
+		label: '400 MHz, 128 TRX',
+		rows: {
+			co: { mean: 128.86, p5: 1.89, p50: 43.67, p95: 531.42, power: 260 },
+			umi: { mean: 161.79, p5: 2.33, p50: 65.83, p95: 638.68, power: 250 },
+			upi: { mean: 156.32, p5: 2.05, p50: 55.35, p95: 642.97, power: 228 },
+		},
+	},
+	{
+		key: '400|256',
+		label: '400 MHz, 256 TRX',
+		rows: {
+			co: { mean: 192.59, p5: 2.42, p50: 61.27, p95: 829.62, power: 292 },
+			umi: { mean: 249.89, p5: 2.68, p50: 92.88, p95: 1027.62, power: 275 },
+			upi: { mean: 240.34, p5: 2.35, p50: 77.84, p95: 1014.8, power: 255 },
+		},
+	},
+];
+
+// Where each network sits and how its label is placed, the same in every view so the labels glide with their dots
+const NETS: { key: string; label: string; table: string; cls: SeriesClass; anchor: 'start' | 'middle' | 'end'; dx: number; dy: number }[] = [
+	{ key: '4g', label: '4G', table: '4G as deployed', cls: 'base-2', anchor: 'start', dx: 11, dy: 4 },
+	{ key: '4g5g', label: '4G + 5G', table: '4G + 5G as deployed', cls: 'base', anchor: 'start', dx: 11, dy: 4 },
+	{ key: 'co', label: '6G co-located', table: '+ 6G co-located with 5G', cls: 'ink', anchor: 'middle', dx: 0, dy: 23 },
+	{ key: 'umi', label: '6G micro', table: '+ 6G micro cells at hotspots', cls: 's1', anchor: 'middle', dx: 0, dy: -13 },
+	{ key: 'upi', label: '6G pico', table: '+ 6G pico cells at hotspots', cls: 's2', anchor: 'end', dx: -12, dy: 4 },
+];
+
+const ref = BASE['4g5g'];
+const gain = (r: Row) => `${fmt(r.mean / ref.mean, 1)}×`;
+const more = (r: Row) => `+${Math.round(((r.power - ref.power) * 100) / ref.power)}%`; // integer arithmetic: 42.5 rounds up, as in the article
+const views: ScatterView[] = RADIOS.map((radio) => {
+	const rows: Record<string, Row> = { ...BASE, ...radio.rows };
+	const { co, umi, upi } = radio.rows;
+	return {
+		key: radio.key,
+		points: NETS.map((n) => {
+			const r = rows[n.key];
+			return {
+				key: n.key,
+				label: n.label,
+				x: r.power,
+				y: r.mean,
+				cls: n.cls,
+				anchor: n.anchor,
+				dx: n.dx,
+				dy: n.dy,
+				tip: [
+					{ cls: n.cls, value: `${fmt(r.mean, 2)} Mbps`, name: 'mean' },
+					{ cls: n.cls, value: `${fmt(r.p5, 2)} Mbps`, name: '5th percentile' },
+					{ cls: n.cls, value: `${fmt(r.p50, 2)} Mbps`, name: 'median' },
+					{ cls: n.cls, value: `${fmt(r.p95, 2)} Mbps`, name: '95th percentile' },
+					{ cls: n.cls, value: `${r.power} kW`, name: 'network power' },
+				],
+			};
+		}),
+		take: `Mean throughput against 4G + 5G: co-located <b>${gain(co)}</b> (${more(co)} power), micro <b>${gain(umi)}</b> (${more(umi)}), pico <b>${gain(upi)}</b> (${more(upi)}).`,
+	};
+});
+
+const spec: ScatterSpec = {
+	kind: 'scatter',
+	width: 640,
+	height: 400,
+	margin: { l: 56, r: 24, t: 36, b: 50 },
+	xMin: 100,
+	xMax: 320,
+	yMin: 0,
+	yMax: 280,
+	xTitle: 'Network power (kW)',
+	yTitle: 'Mean UE throughput (Mbps)',
+	xTicks: [100, 150, 200, 250, 300],
+	yTicks: [0, 50, 100, 150, 200, 250],
+	digits: 2,
+	label: 'Scatter of network power against mean UE throughput for the network as deployed and the three ways of adding 6G, for one 6G radio at a time.',
+	views,
+};
+
+const table = {
+	head: ['6G radio', 'Network', 'Mean (Mbps)', '5th percentile (Mbps)', 'Median (Mbps)', '95th percentile (Mbps)', 'Power (kW)'],
+	rows: [
+		...['4g', '4g5g'].map((k) => {
+			const r = BASE[k];
+			return ['—', NETS.find((n) => n.key === k)!.table, fmt(r.mean, 2), fmt(r.p5, 2), fmt(r.p50, 2), fmt(r.p95, 2), r.power];
+		}),
+		...RADIOS.flatMap((radio) =>
+			['co', 'umi', 'upi'].map((k) => {
+				const r = radio.rows[k];
+				return [radio.label, NETS.find((n) => n.key === k)!.table, fmt(r.mean, 2), fmt(r.p5, 2), fmt(r.p50, 2), fmt(r.p95, 2), r.power];
+			}),
+		),
+	],
+};
+---
+
+<ChartFrame
+	spec={spec}
+	title="Throughput and power of each way to add 6G"
+	sub="Peak hour; one dot per network, the two as deployed are the same in every view."
+	controls={[
+		{ name: 'bw', label: '6G bandwidth', initial: '200', options: [{ value: '200', label: '200 MHz' }, { value: '400', label: '400 MHz' }] },
+		{ name: 'trx', label: '6G transceivers', initial: '128', options: [{ value: '128', label: '128 TRX' }, { value: '256', label: '256 TRX' }] },
+	]}
+	legend={[
+		{ cls: 'base-2', label: '4G as deployed' },
+		{ cls: 'base', label: '4G + 5G as deployed' },
+		{ cls: 'ink', label: '6G co-located with 5G' },
+		{ cls: 's1', label: '6G micro at hotspots' },
+		{ cls: 's2', label: '6G pico at hotspots' },
+	]}
+	table={table}
+	take
+	scrollEnd
+>
+	Up and to the left is better. With every radio, the cells at the hotspots give more throughput for less power than
+	the cells co-located with 5G. From Table 2 of the article: statistics read from the simulated throughput CDFs.
+</ChartFrame>

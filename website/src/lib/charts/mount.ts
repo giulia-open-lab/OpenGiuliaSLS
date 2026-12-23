@@ -44,6 +44,7 @@ export function mountCharts() {
 		const spec = JSON.parse(fig.querySelector('script[type="application/json"]')!.textContent!) as ChartSpec;
 		const chart = create(plot, spec);
 		plot.classList.remove('is-pending');
+		if (plot.dataset.scroll === 'end') plot.scrollLeft = plot.scrollWidth; // only moves where the plot scrolls
 		wireControls(fig, chart);
 	}
 }

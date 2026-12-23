@@ -89,8 +89,16 @@ export default defineConfig({
 					collapsed: true,
 					items: [{ autogenerate: { directory: 'api' } }],
 				},
-				{ label: 'ComBO case study', slug: 'combo' },
-				{ label: 'Publications', slug: 'publications' },
+				{
+					label: 'Research',
+					items: [
+						{ label: 'Publications', slug: 'publications' },
+						{ label: 'ComBO', slug: 'combo' },
+						{ label: 'HAPS as a Hypercell', slug: 'research/haps-hypercell' },
+						{ label: '6G on a real network', slug: 'research/fr3-real-deployment' },
+						{ label: 'Multi-layer 6G', slug: 'research/fr3-multilayer' },
+					],
+				},
 			],
 		}),
 	],
