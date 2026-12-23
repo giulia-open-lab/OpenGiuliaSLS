@@ -5,15 +5,16 @@ description: 'The config.yml file: its args, run and output blocks, how main.py 
 
 import InputDiagram from '../../../components/figures/arch/InputDiagram.astro';
 
-An experiment is described by one YAML file, `config.yml`, read by `main.py` at the root of the repository. It
-gathers in one place the simulated network, the UE population, and the results to export with their format. Keeping
-these settings in a file has three consequences: another scenario, preset or output selection needs no code change;
-each run has a compact, archivable record; and the exported quantities are chosen with the same keys the
-[SaveAble catalog](/reference/output/#the-catalog) uses.
+One YAML file, `config.yml`, describes an experiment; `main.py` reads it at the root of the repository. It holds the
+simulated network, the UEs, and the results to export with their format. This has three consequences:
+
+- another scenario, preset or output selection needs no code change;
+- each run has a compact, archivable record;
+- the exported quantities use the same keys as the [SaveAble catalog](/reference/output/#the-catalog).
 
 ## Three levels of configuration
 
-"Configuration" means three mechanisms in Giulia, each acting on the result of the one before:
+"Configuration" means three mechanisms, each acting on the result of the one before:
 
 | Level | What | When |
 | --- | --- | --- |
@@ -21,10 +22,10 @@ each run has a compact, archivable record; and the exported quantities are chose
 | **Resolution** | `Simulation_Config` derives what the choices imply: UE density per cell, seed, event cadences | in the constructor |
 | **Modification** | [Dedalo](/reference/dedalo/) changes the built simulator | at construction, before each episode, before each step |
 
-The file selects an experiment; it does not parametrize every element. The scenario is chosen by name and its
-deployment, sites, antenna heights, carriers, transmit powers, comes from the scenario builder. The number of UEs is
-not in the file either: it follows from the density per cell of the scenario and distribution. Studies that need
-other values apply them with Dedalo.
+The file selects an experiment; it does not set every parameter. The scenario is chosen by name, and its deployment
+(sites, antenna heights, carriers, transmit powers) comes from the scenario builder. The number of UEs is not in the
+file either: it follows from the scenario's and distribution's density per cell. Studies that need other values apply
+them with Dedalo.
 
 ## The file
 
@@ -65,16 +66,16 @@ output:
     - BaseStations.cell_radio_unit_statuses
 ```
 
-The repository ships two files: `config.example.yml`, the fully commented template for ITU-R M.2135 UMa, and
-`config.yml`, which runs the heavier 4G/5G multilayer scenario. Run the template directly with
-`python main.py config.example.yml`, or copy it over `config.yml`.
+The repository ships two files: `config.example.yml`, the commented template for ITU-R M.2135 UMa, and `config.yml`,
+which runs the heavier 4G/5G multilayer scenario. Run the template with `python main.py config.example.yml`, or copy it
+over `config.yml`.
 
 ### `args`: the experiment
 
-The entries are the constructor arguments of [Initialization](/reference/initialization/#the-constructor), with two
-renamed: `scenario_model` is `scenario_playground_model` and `snapshots` is `number_of_episods`. `log_level` sets the
-log verbosity and is not passed to the constructor. An empty entry means "not specified": the entry point's default
-applies, for instance the scenario's own UE region for an empty `ue_playground_model`.
+The entries are the constructor arguments of [Initialization](/reference/initialization/#the-constructor), two of them
+renamed: `scenario_model` is `scenario_playground_model`, `snapshots` is `number_of_episods`. `log_level` sets the log
+verbosity and is not passed to the constructor. An empty entry means "not specified": the entry point's default
+applies, such as the scenario's own UE region for an empty `ue_playground_model`.
 
 | Entry | Values |
 | --- | --- |
@@ -88,28 +89,28 @@ applies, for instance the scenario's own UE region for an empty `ue_playground_m
 | `snapshots` | episodes, a positive integer; the seed grows by one per episode |
 | `log_level` | 0 to 4, **lower is more verbose**: 0 verbose, 1 debug, 2 info, 3 warning, 4 error |
 
-The project name, the prefix of every exported file, combines the scenario and the distribution, for example
+The project name, prefix of every exported file, joins scenario and distribution: for example
 `ITU_R_M2135_UMa_uniform`.
 
 :::caution[Booleans are read as text]
-The `args` entries reach the entry point as command-line text, and its parser converts booleans with Python's
-`bool()`: any non-empty text is true. So `false` is read as **true** for `enable_GPU`, `wraparound`, `regression` and
-`plots`. Leave an entry empty to get its default (`plots` and `regression` are off by default). To force the CPU,
-start Giulia with `CUDA_VISIBLE_DEVICES=""`.
+The `args` entries reach the entry point as command-line text, and its parser converts booleans with Python's `bool()`:
+any non-empty text is true. So `false` is read as **true** for `enable_GPU`, `wraparound`, `regression` and `plots`.
+Leave an entry empty for its default (`plots` and `regression` are off by default). To force the CPU, start Giulia with
+`CUDA_VISIBLE_DEVICES=""`.
 :::
 
-`save_results` and `regression` are stored in the simulation configuration, but no module reads them: what gets
-written is decided by `output.formats` alone.
+`save_results` and `regression` are stored in the simulation configuration, but no module reads them: only
+`output.formats` decides what gets written.
 
 ### `run`: the entry point
 
 `run.example` names the script that builds the `Giulia` object and runs the episode and step loop. The reference entry
-point, `EV`, is `examples/giulia_EV.py`; its timeline, one step of one second of simulated time per episode, belongs to
-the script, not to the file.
+point, `EV`, is `examples/giulia_EV.py`. Its timeline, one step of one simulated second per episode, belongs to the
+script, not to the file.
 
 :::note[Only `EV` runs through `main.py`]
-The loader also accepts `EV_batch`, `EV_EE_UEassociation`, `EV_EE_UEassociation_batch` and `EV_HapsSym_Reflector`, but
-three of those scripts are not in the repository and `EV_batch` imports its sibling in a way that fails from the
+The loader also accepts `EV_batch`, `EV_EE_UEassociation`, `EV_EE_UEassociation_batch` and `EV_HapsSym_Reflector`. But
+three of those scripts are not in the repository, and `EV_batch` imports its sibling in a way that fails from the
 repository root. All of them stop with `ModuleNotFoundError`.
 :::
 
@@ -118,17 +119,21 @@ repository root. All of them stop with `ModuleNotFoundError`.
 - `directory`: where the Parquet datasets and their schemas go, absolute or relative to where Giulia starts. The NPZ
   archive keeps a fixed place, `outputs/results/<project>/`.
 - `formats`: `npz` and `parquet`, enabled independently; Parquet is not a conversion of the NPZ file. Without a
-  `formats` block, Giulia writes Parquet only, partitioned, packed into `.gof` archives, with the uncompressed folders
-  removed.
+  `formats` block, Giulia writes Parquet only: partitioned, packed into `.gof` archives, uncompressed folders removed.
 - `formats.parquet.use_partition_cols`: one file per dataset (`false`) or a folder partitioned by episode and step
   (`true`, the default when omitted). `compression: zip` and `rm_uncompressed` act only on the partitioned layout.
 - `fields`: the quantities to export, as `<ClassName>.<variable_name>` keys. Empty or omitted, everything is exported.
 
-Three things to know about `fields`. It is one filter for all the datasets. Index columns (`episode_idx`, `step_idx`,
-`ue_id`, `cell_id`, `ru_id` and the like) are always kept, and a dataset left with only them is not written. Keys that
-match nothing, a typo, or a module the preset or scenario does not build, are ignored without a warning, so take them
-from the [catalog](/reference/output/#the-catalog) of the preset you run. A few core KPIs, such as the network total
-`total_network_power_consumption_kW`, exist only in the NPZ archive and cannot be selected.
+Three things to know about `fields`:
+
+- It is one filter for all the datasets.
+- Index columns (`episode_idx`, `step_idx`, `ue_id`, `cell_id`, `ru_id` and the like) are always kept; a dataset left
+  with only them is not written.
+- Keys that match nothing, such as a typo or a module the preset or scenario does not build, are ignored without a
+  warning. Take them from the [catalog](/reference/output/#the-catalog) of the preset you run.
+
+A few core KPIs, such as the network total `total_network_power_consumption_kW`, exist only in the NPZ archive and
+cannot be selected.
 
 ## From the file to the simulator
 
@@ -143,19 +148,19 @@ giulia_main, args = config.run()         # entry point and its options; nothing 
 giulia_main(args, config)                # the simulation, on the main thread
 ```
 
-`InputConfig.load()`, in `giulia/inputs/input_config.py`, reads the file into an object holding the arguments, the
-entry point and the output settings (`ParquetFormat`, `NPZFormat`). `InputConfig.run()` does not run anything: it turns
-each non-empty argument into an option `--<key>=<value>` and resolves the entry point by name. Going through
-command-line options keeps a single parsing path: each entry point defines its arguments, defaults and admitted values
-once, in its own parser, and can be run from the file or straight from the command line.
+`InputConfig.load()`, in `giulia/inputs/input_config.py`, reads the file into an object with the arguments, the entry
+point and the output settings (`ParquetFormat`, `NPZFormat`). `InputConfig.run()` runs nothing: it turns each non-empty
+argument into an option `--<key>=<value>` and resolves the entry point by name. Command-line options keep a single
+parsing path: each entry point defines its arguments, defaults and admitted values once, in its own parser, and runs
+from the file or straight from the command line.
 
-The simulation must stay on the process's main thread: its C++ back ends, PyTorch and Mitsuba, have to start and shut
-down there. `main.py` puts the live [monitor](/reference/output/#the-monitor) on a background thread instead.
+The simulation must stay on the main thread: its C++ back ends, PyTorch and Mitsuba, must start and shut down there.
+`main.py` puts the live [monitor](/reference/output/#the-monitor) on a background thread instead.
 
 ## Validation
 
-Each setting is checked by the component that uses it, before the simulation starts, and a wrong one stops the run
-with an explicit error:
+Each setting is checked by the component that uses it, before the simulation starts. A wrong one stops the run with an
+explicit error:
 
 - **The loader** requires the three blocks, `run.example` and `output.directory`; `run()` accepts only known entry
   points.
@@ -164,4 +169,4 @@ with an explicit error:
 - **The constructor** checks scenario-related settings, for instance whether the distribution is admitted for the UE
   region. An unknown scenario surfaces here too, as a UE region that is not admitted.
 
-The `fields` keys are the exception: they are matched only at export time, and unknown keys are ignored.
+The `fields` keys are the exception: they are matched only at export, and unknown keys are ignored.

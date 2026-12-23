@@ -5,9 +5,9 @@ description: 'What Giulia needs, how to clone it with its shadowing maps, and th
 
 import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 
-Giulia runs on Linux with Conda, and wants an NVIDIA GPU: it can fall back to the CPU, but its channel and link-level
-stages are written for GPU acceleration. Everything on this page was run from scratch on Ubuntu with an RTX 6000 Ada;
-the times are from that machine.
+Giulia runs on Linux with Conda and wants an NVIDIA GPU. It can fall back to the CPU, but its channel and link-level
+stages are written for the GPU. Everything here was run from scratch on Ubuntu with an RTX 6000 Ada; the times are from
+that machine.
 
 ## What you need
 
@@ -40,7 +40,7 @@ the times are from that machine.
    git lfs pull --include="shadowing/*"
    ```
 
-   That gave 5.4 GB in 61 s. Without Git LFS the `.mat` files are small pointer files, which the simulator cannot load.
+   That gave 5.4 GB in 61 s. Without Git LFS, the `.mat` files are pointers the simulator cannot load.
 
 2. **Create the environment.** Two ways work; the first reproduces the validated environment exactly.
 
@@ -52,9 +52,9 @@ the times are from that machine.
    conda activate giulia
    ```
 
-   This creates an environment named `giulia` with Python 3.11.15, Sionna 2.0.1 and PyTorch 2.13.0 with its CUDA 13.0
-   runtime; add `-n <name>` to choose another name. It took about three minutes here. The snapshot does not include
-   `rich`, which the regression-test runner needs: `pip install rich` adds it.
+   This creates the `giulia` environment: Python 3.11.15, Sionna 2.0.1 and PyTorch 2.13.0 with its CUDA 13.0 runtime.
+   Add `-n <name>` for another name. It took about three minutes here. The regression-test runner also needs `rich`:
+   `pip install rich`.
 
    </TabItem>
    <TabItem label="installer.sh">
@@ -66,9 +66,9 @@ the times are from that machine.
    ```
 
    The script creates the environment with Python 3.11 and asks once, `Proceed ([y]/n)?`. It installs the pinned
-   scientific stack and Sionna 2.0.1, which brings in the newest PyTorch it accepts: 2.16.0 with CUDA 13.2 when this page
-   was written, not the 2.13.0 of the validated environment. It then empties the pip cache and runs `conda clean --all`.
-   `--no-shadowing-download` is there because the maps already came with the clone.
+   scientific stack and Sionna 2.0.1, which brings the newest PyTorch it accepts: 2.16.0 with CUDA 13.2 at the time of
+   writing, not the validated 2.13.0. It then empties the pip cache and runs `conda clean --all`.
+   `--no-shadowing-download` skips the maps, which came with the clone.
 
    </TabItem>
    </Tabs>
@@ -98,7 +98,7 @@ the times are from that machine.
 Ready: run your [first simulation](/start/first-simulation/).
 
 :::note[Docker and pip]
-The repository has a `Dockerfile` and a `pyproject.toml`, but neither works as shipped: the Dockerfile copies an
-`env/environment.yml` that is not in the repository, and `pip install .` stops because setuptools finds several
-top-level folders and no package list. See [Capabilities and limitations](/capabilities/#installation).
+The repository has a `Dockerfile` and a `pyproject.toml`, but neither works as shipped. The Dockerfile copies an
+`env/environment.yml` that is not in the repository. `pip install .` stops: setuptools finds several top-level folders
+and no package list. See [Capabilities and limitations](/capabilities/#installation).
 :::

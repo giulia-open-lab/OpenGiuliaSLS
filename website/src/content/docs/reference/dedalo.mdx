@@ -5,15 +5,15 @@ description: 'The configuration interface of Giulia: how an external program cha
 
 import DedaloDiagram from '../../../components/figures/arch/DedaloDiagram.astro';
 
-[SaveAble](/reference/output/) is how the state of a simulation is read; **Dedalo** is how it is written. Together
-they are Giulia's external interface. The name comes from Daedalus, the craftsman of Greek mythology: Giulia simulates
-the network, Dedalo shapes the configuration it is built from and runs with.
+[SaveAble](/reference/output/) reads the state of a simulation; **Dedalo** writes it. Together they are Giulia's
+external interface. The name comes from Daedalus, the craftsman of Greek mythology: Giulia simulates the network,
+Dedalo shapes the configuration it is built from and runs with.
 
-A dedicated interface is needed because the network is a table of engineered parameters that other components derive
-their state from. An optimizer changing a parameter between runs would otherwise have to update Giulia's internals
-itself and reproduce every dependent update, and an incomplete change can leave the simulator inconsistent without any
-error. Dedalo offers validated methods to read and change network and UE parameters, says when each change may be
-applied, and updates what depends on it.
+Other components derive their state from the network's table of engineered parameters. Without a dedicated interface,
+an optimizer changing a parameter between runs would have to update Giulia's internals and every dependent value
+itself, and an incomplete change could leave the simulator inconsistent without any error. Dedalo offers validated
+methods to read and change network and UE parameters, says when each change may be applied, and updates what depends
+on it.
 
 <DedaloDiagram />
 
@@ -22,15 +22,15 @@ applied, and updates what depends on it.
 Dedalo is an abstract base class bound to a live `Giulia` instance. It keeps no copy of the simulator's state, so its
 changes are Giulia's changes. A realization goes through three stages:
 
-- **Init**, once, when the object is created: it binds to an initialized `Giulia` and establishes the entities and
-  parameters the study may change.
+- **Init**, once, when the object is created: it binds to an initialized `Giulia` and sets the entities and parameters
+  the study may change.
 - **Process Static**, once per episode, before `configure()`: settings that hold for the whole episode, such as the UE
   density, initial carrier states or event cadences.
 - **Process Real Time**, once per step, before `run_simulation()`: settings that may change during the episode.
 
 `process_static()` and `process_realTime()` are abstract: the lifecycle is part of the interface, not a convention.
-The split follows what exists when. Cell-side components already exist before `configure()`, while UE and link
-components are built by it, so a UE parameter can only be set in Process Real Time.
+The split follows what exists when. Cell-side components exist before `configure()`; UE and link components are built
+by it. So a UE parameter can only be set in Process Real Time.
 
 ```python
 dedalo = DedaloRealization(g)                       # Init: bind to a live Giulia
@@ -46,8 +46,7 @@ for episode_index in range(number_of_episodes):
 
 ## The interface
 
-Every realization inherits a compact set of methods. Higher-level, study-specific operations are built on top of it,
-not into it.
+Every realization inherits a compact set of methods. Study-specific operations are built on top of it, not into it.
 
 | Method | Available | What it does |
 | --- | --- | --- |
@@ -61,8 +60,8 @@ not into it.
 | `assert_df_ep_consistent()` | from construction | raises if any derived field is stale |
 | `repair_df_ep(fields=None)` | from construction | recomputes all derived fields, or a subset |
 
-Entities are addressed by **name**, not by row, so selections survive any reordering of the table. A scalar is
-broadcast to every selected entity; a list is applied element by element and must match the selection's length.
+Entities are addressed by **name**, not by row, so selections survive any reordering of the table. A scalar goes to
+every selected entity; a list is applied element by element and must match the selection's length.
 
 ```python
 all_cells = dedalo.get_cell_names(None)
@@ -74,21 +73,21 @@ dedalo.set_giulia_network_df_ep(["cell_0", "cell_1"], "radio_unit_initial_status
                                 ["carrier_shutdown", "active"])            # one value each
 ```
 
-Writing to the tables directly would bypass Dedalo's checks: a misspelled column would quietly create a new one that
-nothing reads, and a write could target a structure that does not exist yet. Dedalo rejects both. An optimizer can fetch
-the ordered list of cells it controls once, then map its action vector onto it.
+Writing to the tables directly bypasses Dedalo's checks: a misspelled column quietly creates a new one that nothing
+reads, and a write can target a structure that does not exist yet. Dedalo rejects both. An optimizer can fetch the
+ordered list of its cells once, then map its action vector onto it.
 
 ## Keeping the network consistent
 
 Some columns of the network table are derived from others when the deployment is built: the available PRBs from
 bandwidth and subcarrier spacing, the wavelength from the carrier frequency, the number of antenna elements from the
-array geometry. Changing a source without its dependents leaves the table inconsistent, and several components cache
+array geometry. Changing a source without its dependents leaves the table inconsistent. And several components cache
 values from the table when they are built.
 
 Dedalo guards against both. Each write repairs the fields its change invalidates, and nothing else; the derived-field
-map covers eleven fields, with nine repair functions. Repairing the table is necessary but not always enough. Whatever
-`configure()` rebuilds at each episode, the UE and link side, adopts the change by itself; parameters read by components
-built during initialization need those components re-processed, in their construction order. Carrier and antenna
+map covers eleven fields, with nine repair functions. Repairing the table is necessary but not always enough. What
+`configure()` rebuilds at each episode, the UE and link side, adopts the change by itself. Parameters read by
+components built during initialization need those components re-processed, in construction order. Carrier and antenna
 changes need it; the energy parameters of carrier shutdown do not.
 
 ```python
@@ -101,11 +100,11 @@ self.assert_df_ep_consistent()
 self._update_giulia_object_static(skip_pairing=True)
 ```
 
-Re-processing is left to the caller because it is costly and its scope depends on the whole change, not on one
-parameter: write everything, then re-process once. `_update_giulia_object_static()` re-runs the hotspots, pairing,
+Re-processing is left to the caller: it is costly, and its scope depends on the whole change, not on one parameter.
+Write everything, then re-process once. `_update_giulia_object_static()` re-runs, in order, the hotspots, pairing,
 arrays, SSB and CSI-RS configurations, power model, cell reselection, resources, MCS tables, BLER tables, mutual
-information and shadowing maps, in that order. It never re-runs the network deployment, which would rebuild the table
-from the scenario template and throw every change away.
+information and shadowing maps. It never re-runs the network deployment, which would rebuild the table from the
+scenario template and throw every change away.
 
 ## A minimal realization
 
@@ -128,13 +127,13 @@ class DedaloShutdown(Dedalo):
         pass  # nothing changes from one step to the next
 ```
 
-The radio-unit state is applied in Process Static because it holds for the episode, and needs no re-processing: the
-cells' state is rebuilt by the next `configure()`. The [example](/examples/dedalo-shutdown/) runs it on the 4G/5G network
-and measures what it saves.
+The radio-unit state is applied in Process Static because it holds for the episode. It needs no re-processing: the next
+`configure()` rebuilds the cells' state. The [example](/examples/dedalo-shutdown/) runs it on the 4G/5G network and
+measures what it saves.
 
 ## Realizations for studies
 
-A study-specific realization configures much more. The one used for the energy-efficiency studies, `Dedalo_EE` in
+A study-specific realization configures much more. The one for the energy-efficiency studies, `Dedalo_EE` in
 `dedalo/dedalo_EE.py`, groups its methods like this:
 
 | Concern | Methods | What they do |
@@ -149,5 +148,5 @@ A study-specific realization configures much more. The one used for the energy-e
 | Event scheduling | `_set_rescheduling_info()` | the event cadences the study needs |
 
 The realizations in `dedalo/` are examples built on the common interface, not part of its definition. New agents add
-their logic as Dedalo methods rather than writing into Giulia objects, so validation, consistency and re-processing stay
-in one place, and methods that prove useful across studies can move into the common base class.
+their logic as Dedalo methods instead of writing into Giulia objects. Validation, consistency and re-processing stay in
+one place, and methods useful across studies can move into the common base class.

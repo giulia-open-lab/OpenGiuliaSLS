@@ -5,8 +5,8 @@ sidebar:
   order: 5
 ---
 
-`main.py` watches one key, the serving cell of each UE. Any exposed quantity can be watched: this script follows the
-load and the throughput of every cell, polled twice a second, and summarizes the last values.
+`main.py` watches one key: the serving cell of each UE. Any exposed quantity can be watched. This script follows every
+cell's load and throughput, polled twice a second, and summarizes the last values.
 
 ```python title="watch_kpis.py"
 import os
@@ -41,14 +41,13 @@ print(f"last step: {len(rate)} cells, mean load {sum(load) / len(load):.2f}, "
 python watch_kpis.py
 ```
 
-While the run proceeds the monitor prints each key as it reads it, `None` until the first step has run; then:
+While the run proceeds, the monitor prints each key as it reads it, `None` until the first step has run. Then:
 
 ```text
 BaseStations.prb_usage_per_cell: [1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. 1. ...
 last step: 57 cells, mean load 1.00, mean cell throughput 78.2 Mbps
 ```
 
-Every cell is fully loaded because the template uses the default traffic model, which shares all PRBs among the UEs
-of each beam; the [rate-requirement model](/reference/energy-efficiency/#traffic) makes the load follow the demand.
-The monitor must be created on the thread that runs the simulation, to capture its registry; a monitor in another
-process cannot see it.
+Every cell is fully loaded: the template's default traffic model shares all PRBs among the UEs of each beam. The
+[rate-requirement model](/reference/energy-efficiency/#traffic) makes the load follow the demand. Create the monitor on
+the thread that runs the simulation, to capture its registry; a monitor in another process cannot see it.

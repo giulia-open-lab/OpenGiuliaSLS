@@ -6,11 +6,10 @@ description: 'The 48 scenario and propagation configurations, how a channel is b
 import ChannelDiagram from '../../../components/figures/models/ChannelDiagram.astro';
 import ArrayScene from '../../../components/scenes/ArrayScene.astro';
 
-Giulia's channel models come from five standardized families, plus data-driven deployments. Together they give 48
-selectable scenario and propagation configurations, chosen with `scenario_model` in the
-[configuration](/reference/configuration/). Each name is dispatched by `Network.process()` in
-`giulia/bs/bs_deployments.py` to a scenario builder, and to the matching branch of the channel models under
-`giulia/channel/`.
+Giulia's channel models come from five standardized families, plus data-driven deployments: 48 scenario and propagation
+configurations in all, chosen with `scenario_model` in the [configuration](/reference/configuration/).
+`Network.process()` in `giulia/bs/bs_deployments.py` sends each name to a scenario builder and to the matching branch
+of the channel models under `giulia/channel/`.
 
 ## Scenario families
 
@@ -24,8 +23,8 @@ selectable scenario and propagation configurations, chosen with `scenario_model`
 | Multi-layer, multi-RAT | ITU-R M.2135 and 3GPP TR 38.901 | 12 | co-located and non-co-located layers, 4G, 5G and 6G alone or stacked |
 | Data-driven | — | 1 | `dataset`: an external network layout instead of a template |
 
-For non-terrestrial scenarios the path loss adds atmospheric attenuation from the ITU-R P-series, P.676, P.618 and
-P.840 (gases, rain, clouds, scintillation), computed with the `itur` library.
+For non-terrestrial scenarios, the path loss adds atmospheric attenuation from ITU-R P.676, P.618 and P.840 (gases,
+rain, clouds, scintillation), computed with the `itur` library.
 
 <details>
 <summary>All 48 scenario names</summary>
@@ -54,16 +53,20 @@ P.840 (gases, rain, clouds, scintillation), computed with the `itur` library.
 
 </details>
 
-The UEs are shaped by three more choices: `ue_distribution` (`grid`, `uniform`, `uniform_with_hotspots`,
-`inhomogeneous_per_cell`, `inhomogeneous_per_cell_with_hotspots`), `ue_playground_model` (empty for the scenario's
-own region, or `rectangular` or `circular`) and `ue_mobility` (empty for static UEs, `straight_walk` or
-`circular_walk`). `link_direction` is `downlink`, `uplink` or `downlink_uplink`.
+Three more choices shape the UEs:
+
+- `ue_distribution`: `grid`, `uniform`, `uniform_with_hotspots`, `inhomogeneous_per_cell` or
+  `inhomogeneous_per_cell_with_hotspots`.
+- `ue_playground_model`: empty for the scenario's own region, `rectangular` or `circular`.
+- `ue_mobility`: empty for static UEs, `straight_walk` or `circular_walk`.
+
+`link_direction` is `downlink`, `uplink` or `downlink_uplink`.
 
 ## How a channel is built
 
 <ChannelDiagram />
 
-The chain runs in the order the standard preset wires it, from `giulia/playground/distances_angles.py` to
+The chain runs in the standard preset's order, from `giulia/playground/distances_angles.py` to
 `giulia/channel/precoded_channel_gains.py`:
 
 1. **Geometry**: 2D and 3D distances and azimuth and zenith angles for every UE–cell pair, with wraparound when enabled,
@@ -74,26 +77,26 @@ The chain runs in the order the standard preset wires it, from `giulia/playgroun
    example UE heights of 1.5 to 22.5 m in TR 38.901 and up to 300 m for aerial UEs in TR 36.777.
 5. **Outdoor-to-indoor loss**: for indoor UEs, the TR 38.901 low- and high-loss building mix or the elevation-dependent
    TR 38.811 model; other scenarios fold it into the path loss.
-6. **Shadowing**: drawn from precomputed, spatially correlated maps rather than sampled at run time, so the
-   correlation holds across the whole playground.
+6. **Shadowing**: drawn from precomputed, spatially correlated maps, not sampled at run time, so the correlation holds
+   across the whole playground.
 7. **Slow gain**: antenna pattern gain minus path loss and O2I loss, plus shadowing.
-8. **LoS channel and steering vectors**: the array response at the UE direction, per TR 38.901 Section 7.5, combined
-   with the slow gain and K-factor into the deterministic part of the channel, used for metrics without fast fading.
+8. **LoS channel and steering vectors**: the array response at the UE direction, per TR 38.901 Section 7.5. With the
+   slow gain and K-factor it gives the deterministic part of the channel, used for metrics without fast fading.
 9. **Fast fading**: per-PRB complex coefficients for each pair of antenna elements, LoS part plus Rayleigh scattering.
 10. **Composite channel**: the square root of the linear slow gain times the fast-fading coefficient, on the GPU.
 11. **Precoded channels**: the SSB and CSI-RS codebooks applied to the composite channel, plus a long-term SSB channel
     without fast fading for stable cell selection.
 
-The shadowing maps are 14 MATLAB files, `G_shadowing_map_sigma_<σ>_std_<d>.mat`, where σ is the standard deviation in
-dB and d the decorrelation length in metres (`G_shadowing_map_sigma_7_82_std_13.mat` is σ = 7.82 dB, d = 13 m). Each
-family picks its own pairs for LoS, NLoS and O2I. They come with the repository through Git LFS; to generate maps with
-other statistics, use the MATLAB scripts in `shadowing/`, starting from `shadow_fading_map_generator.m`.
+The shadowing maps are 14 MATLAB files, `G_shadowing_map_sigma_<σ>_std_<d>.mat`: σ is the standard deviation in dB,
+d the decorrelation length in metres (`G_shadowing_map_sigma_7_82_std_13.mat` is σ = 7.82 dB, d = 13 m). Each family
+picks its own pairs for LoS, NLoS and O2I. They come with the repository through Git LFS. For other statistics, use the
+MATLAB scripts in `shadowing/`, starting from `shadow_fading_map_generator.m`.
 
 ## Antennas and beams
 
-Antenna arrays follow the array response of TR 38.901, and the channel can be precoded with the reference-signal
-codebooks: SSB beams for discovery and cell selection, CSI-RS beams for refined beam management. In the 4G/5G
-multilayer scenario, for example, each 5G cell has a 4×8 panel with 8 SSB and 32 CSI-RS beams from a DFT codebook.
+Antenna arrays follow the TR 38.901 array response. The channel can be precoded with the reference-signal codebooks:
+SSB beams for discovery and cell selection, CSI-RS beams for refined beam management. In the 4G/5G multilayer scenario,
+each 5G cell has a 4×8 panel with 8 SSB and 32 CSI-RS beams from a DFT codebook.
 
 <ArrayScene />
 
@@ -101,27 +104,29 @@ multilayer scenario, for example, each 5G cell has a 4×8 panel with 8 SSB and 3
 
 - **BLER against SINR**: lookup tables map per-PRB SINR to block error probability for the configured MCS table
   (`giulia/phy/lut_bler_vs_sinrs.py`).
-- **Effective SINR**: the mutual-information effective SINR mapping, MIESM, turns per-resource SINR into one link
+- **Effective SINR**: MIESM, the mutual-information effective SINR mapping, turns per-resource SINR into one link
   quality (`giulia/phy/mutual_informations.py`).
 - **Power consumption**: power per radio unit and baseband unit, and the network total, from each unit's state and load
   (`giulia/kpis/power_consumptions.py`); see [Energy efficiency](/reference/energy-efficiency/).
 
 ## The numerical stack
 
-Giulia runs on PyTorch through Sionna 2.0.1, which brings PyTorch and its CUDA 13.0 runtime with it; PyTorch is never
-installed separately. Around it: NumPy 2.4.6, SciPy 1.17.1, pandas 3.0.3, scikit-learn 1.9.0, matplotlib 3.11.0 and
-seaborn 0.13.2; Shapely 2.1.2, GeoPandas 1.1.4 and PyProj 3.7.2 for the playground geometry; Trimesh 4.12.2 and Mitsuba
-3.8.0 for 3D meshes and ray tracing; Astropy 8.0.1 and itur 0.4.0 for the non-terrestrial models; PyArrow 25.0.0 for
-Parquet. Giulia does not depend on TensorFlow.
+Giulia runs on PyTorch through Sionna 2.0.1, which brings PyTorch and its CUDA 13.0 runtime; PyTorch is never
+installed separately. Giulia does not depend on TensorFlow. Around it:
+
+- NumPy 2.4.6, SciPy 1.17.1, pandas 3.0.3, scikit-learn 1.9.0, matplotlib 3.11.0 and seaborn 0.13.2;
+- Shapely 2.1.2, GeoPandas 1.1.4 and PyProj 3.7.2 for the playground geometry;
+- Trimesh 4.12.2 and Mitsuba 3.8.0 for 3D meshes and ray tracing;
+- Astropy 8.0.1 and itur 0.4.0 for the non-terrestrial models;
+- PyArrow 25.0.0 for Parquet.
 
 ## Changing a scenario
 
 The configuration chooses **which** scenario runs, not its parameters. Antenna heights, sector bearings, sectors per
 site, carrier frequency, bandwidth, transmit power and inter-site distance are set in the scenario's builder in
-`giulia/bs/bs_deployments.py`. Find the builder from the `elif` branch in `Network.process()` that names your
-scenario: about a third of the 48 builder names differ from the scenario name, for instance `..._lsc` scenarios call
+`giulia/bs/bs_deployments.py`. Find the builder from the `elif` branch in `Network.process()` that names your scenario.
+About a third of the 48 builder names differ from the scenario name: `..._lsc` scenarios, for instance, call
 `..._large_scale_calibration` builders.
 
-To change a value at run time instead, without editing the code, use [Dedalo](/reference/dedalo/). Either way, a
-scenario whose parameters have changed no longer matches the standard whose name it carries, and its results should
-not be reported as compliant with it.
+To change a value at run time without editing the code, use [Dedalo](/reference/dedalo/). Either way, a changed
+scenario no longer matches the standard it is named after, and its results should not be reported as compliant.

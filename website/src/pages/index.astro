@@ -115,7 +115,7 @@ const AUTHORS = [
 				<div class="hero">
 					<div>
 						<p class="pill">Alpha · system-level simulator · UPV</p>
-						<h1><span class="mark">Giulia</span> simulates radio access networks.</h1>
+						<h1><span class="mark">Giulia</span>, a simulator for wireless radio access networks</h1>
 						<p class="lead">
 							Each user’s channel, each cell’s power, in 3GPP and ITU-R scenarios. Developed at UPV for research on
 							optimization and energy saving.
@@ -132,7 +132,7 @@ const AUTHORS = [
 					</div>
 				</div>
 				<ul class="kf">
-					<li style="--i:0"><b>{st.n_ue}</b><span>UEs on {st.n_cell} cells in the first episode of the template</span></li>
+					<li style="--i:0"><b>{st.n_ue}</b><span>UEs on {st.n_cell} cells, first episode of the template</span></li>
 					<li style="--i:1"><b>{(ep.configure_s + ep.simulation_s).toFixed(2)} s</b><span>to simulate that episode</span></li>
 					<li style="--i:2"><b>5</b><span>families of 3GPP and ITU-R channel models</span></li>
 					<li style="--i:3">
@@ -146,8 +146,7 @@ const AUTHORS = [
 			<div class="wrap">
 				<h2>The first episode of that run</h2>
 				<p class="sub">
-					{st.n_site} sites, {st.n_cell} cells and {st.n_ue} UEs in the ITU-R M.2135 urban macro layout, drawn from the
-					recorded run.
+					{st.n_site} sites, {st.n_cell} cells and {st.n_ue} UEs in the ITU-R M.2135 urban macro layout, from the recorded run.
 				</p>
 				<div class="bar">
 					<button class="play" type="button" id="rm-play" aria-label="Play the four steps">
@@ -166,8 +165,8 @@ const AUTHORS = [
 						<div>
 							<dl class="stats" id="rm-stats"></dl>
 							<p class="hint">
-								Point at a cell, or focus the map and use the arrow keys, to see the UEs it serves. Red links: UEs that join
-								a cell across the opposite edge, as the layout wraps around.
+								Point at a cell, or use the arrow keys, to see the UEs it serves. Red links: UEs served across the
+								opposite edge, as the layout wraps around.
 							</p>
 						</div>
 					</div>
@@ -180,8 +179,8 @@ const AUTHORS = [
 			<div class="wrap">
 				<h2>Built once, then run step by step</h2>
 				<p class="sub">
-					A configuration file picks the scenario. Giulia builds the network once, then repeats the same chain at every
-					step: geometry, channel, radio resources and results.
+					A configuration file picks the scenario. Giulia builds the network once, then runs the same chain at every
+					step.
 				</p>
 				<figure class="dia-wrap">
 					<div class="dia" style="--minw:900px;--gap:96px 46px;grid-template-columns:150px repeat(4,minmax(0,1fr))">
@@ -198,8 +197,8 @@ const AUTHORS = [
 						<script type="application/json" class="edges" set:html={json(EDGES.arch)} />
 					</div>
 					<figcaption class="cap">
-						Init runs once and keeps the static network; processing runs at every step on top of it. The engine decides
-						when each module runs, so functions can live on different timescales while sharing one network state.
+						Init runs once and keeps the static network. Processing runs at every step on top of it. The engine decides
+						when each module runs, so modules keep their own timescales on one shared state.
 					</figcaption>
 				</figure>
 				<p class="more"><a href={href('/reference/architecture/')}>Architecture in the reference manual →</a></p>
@@ -211,7 +210,7 @@ const AUTHORS = [
 				<h2>Channels from the 3GPP and ITU‑R models</h2>
 				<p class="sub">
 					Five families of standard models, from urban macro cells to aerial users and HAPS. Only the large-scale part
-					changes between them: fading and precoding are shared.
+					changes; fading and precoding are shared.
 				</p>
 				<div class="bar">
 					<div class="seg" role="group" aria-label="Model family" id="fam"></div>
@@ -237,10 +236,9 @@ const AUTHORS = [
 						<script type="application/json" class="edges" set:html={json(EDGES.channel)} />
 					</div>
 					<figcaption class="cap">
-						Yellow: the blocks that change with the family. The slow gain adds the antenna pattern gain and the shadowing
-						to the losses: <code>G = A − L − O2I + S</code> in dB. Fast fading mixes a deterministic LoS part weighted by
-						√(K/(K+1)) with Rayleigh scattering weighted by √(1/(K+1)). When Sionna is installed, its TR 38.901 OFDM
-						channel, or a ray-traced one for data-driven scenarios, takes the place of the analytical fading.
+						Yellow: the blocks that change with the family. Slow gain, in dB: <code>G = A − L − O2I + S</code>. Fast fading
+						mixes a LoS part weighted by √(K/(K+1)) with Rayleigh scattering weighted by √(1/(K+1)). With Sionna installed,
+						its TR 38.901 OFDM channel, or a ray-traced one for data-driven scenarios, replaces the analytical fading.
 					</figcaption>
 				</figure>
 				<p class="more"><a href={href('/reference/models/')}>Models and channels in the reference manual →</a></p>
@@ -251,8 +249,7 @@ const AUTHORS = [
 			<div class="wrap">
 				<h2>Every module keeps its own time</h2>
 				<p class="sub">
-					Each module is an event in one queue and says when it should run next, so fast and slow processes share one
-					network.
+					Each module is an event in one queue and says when it runs next. Fast and slow processes share one network.
 				</p>
 				<div class="bar">
 					<button class="play" type="button" id="ev-play" aria-label="Play the four steps">
@@ -286,8 +283,7 @@ const AUTHORS = [
 			<div class="wrap">
 				<h2>Cells can sleep when traffic is low</h2>
 				<p class="sub">
-					A capacity cell switches off when it and its partner carry little traffic, and wakes up when the partner gets
-					busy again.
+					A capacity cell sleeps when it and its partner carry little traffic, and wakes when the partner gets busy.
 				</p>
 				<div class="bar">
 					<button class="play" type="button" id="cy-play" aria-label="Play the cycle">
@@ -321,11 +317,10 @@ const AUTHORS = [
 					</div>
 				</div>
 				<p class="cap">
-					Loads are schematic; the thresholds are the balanced pair, 30% to sleep and 70% to wake. The shutdown rule
-					budgets the pair: a capacity cell switches off only if its load plus its coverage cell’s stays under
-					Θ<sub>off</sub>, so even an idle capacity cell stays on when its partner is busy. A coverage cell above
-					Θ<sub>on</sub> wakes one partner per evaluation, the one that served the most UEs before it slept, and never sends a
-					second request while one is pending.
+					Loads are schematic; the thresholds are the balanced pair, 30% to sleep and 70% to wake. A capacity cell
+					switches off only if its load plus its coverage cell’s stays under Θ<sub>off</sub>, so an idle cell stays on while
+					its partner is busy. A coverage cell above Θ<sub>on</sub> wakes one partner per evaluation, the one that served the
+					most UEs, and sends no second request while one is pending.
 				</p>
 				<p class="more"><a href={href('/reference/energy-efficiency/')}>Energy efficiency in the reference manual →</a></p>
 			</div>
@@ -335,8 +330,8 @@ const AUTHORS = [
 			<div class="wrap">
 				<h2>An optimizer can steer it from outside</h2>
 				<p class="sub">
-					An external program changes the running network only through Dedalo, at the moments Giulia allows, and reads
-					the results back as the run goes.
+					An external program changes the running network only through Dedalo, when Giulia allows, and reads the
+					results back as the run goes.
 				</p>
 				<figure class="dia-wrap">
 					<div class="dia" style="--cols:3;--minw:820px;--gap:22px 110px">
@@ -351,10 +346,9 @@ const AUTHORS = [
 						<script type="application/json" class="edges" set:html={json(EDGES.dedalo)} />
 					</div>
 					<figcaption class="cap">
-						Five access points: three write (yellow and the input file), two read. An external program never writes into
-						Giulia Init or Processing directly: every change to a running simulation goes through Dedalo, which sits inside
-						the simulator and follows its execution order. Reading goes through SaveAble, live or from files. Together they
-						close the loop: each decision uses the state the previous interval produced.
+						Five access points: three write (yellow and the input file), two read. Every change to a running simulation
+						goes through Dedalo, which follows the simulator’s execution order. Reading goes through SaveAble, live or from
+						files. Each decision uses the state of the previous interval.
 					</figcaption>
 				</figure>
 				<p class="more"><a href={href('/reference/dedalo/')}>Dedalo in the reference manual →</a></p>
@@ -378,7 +372,7 @@ const AUTHORS = [
 			<div class="wrap">
 				<h2>Or build it from Python</h2>
 				<p class="sub">
-					Saved in the repository root, these lines build the same network and simulate one second of its first episode.
+					Saved in the repository root, these lines build the same network and simulate one second of it.
 				</p>
 				<div class="code">
 					<div class="code-h"><span>first_step.py</span><button class="copy" type="button" id="copy">Copy</button></div>
@@ -398,12 +392,12 @@ const AUTHORS = [
 				<div>
 					<h2>About this site</h2>
 					<p class="sub">
-						This is an alpha version. Its design was made with Claude, to get a first version online quickly: a draft to
-						look at, to see what the documentation needs and how it should work. A design made by people will follow.
+						This is an alpha version. Its design was made with Claude, to get a first version online quickly. A design made
+						by people will follow.
 					</p>
 					<p class="sub">
-						The content is not invented: the numbers, ideas and explanations come from manuals, documentation and research
-						written by people, and from runs of Giulia itself.
+						The content is not invented: it comes from manuals, documentation and research written by people, and from
+						runs of Giulia.
 					</p>
 				</div>
 				<div>

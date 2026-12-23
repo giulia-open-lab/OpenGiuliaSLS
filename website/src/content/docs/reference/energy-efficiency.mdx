@@ -11,22 +11,22 @@ import TrafficChart from '../../../components/figures/energy/TrafficChart.astro'
 
 Propagation models describe the radio environment; **radio resource management** (RRM) decides how the network
 operates in it: which cell and beam serve a UE, how resources are shared, how cells transmit. The same deployment can
-consume very different power under different RRM policies. **Radio resource control** (RRC) is the control-plane
-protocol through which such decisions are configured and signalled. In Giulia, RRM is a sequence of events in the
-[engine](/reference/processing/), and RRC a per-cell control object that holds the cell's state and talks to its
-paired cells. Together they carry the energy-saving mechanism: **carrier shutdown**.
+draw very different power under different RRM policies. **Radio resource control** (RRC) is the control-plane protocol
+that configures and signals these decisions. In Giulia, RRM is a sequence of events in the
+[engine](/reference/processing/); RRC is a per-cell control object that holds the cell's state and talks to its paired
+cells. Together they carry the energy-saving mechanism: **carrier shutdown**.
 
 :::caution[Carrier shutdown ships disabled]
 No cell has `radio_enable_carrier_shutdown` set, so no shutdown event is scheduled out of the box: in the 4G/5G
-multilayer scenario all 114 cells come up with the flag off. [Enable it](#turning-it-on) before you study it.
+multilayer scenario, all 114 cells start with the flag off. [Enable it](#turning-it-on) before you study it.
 :::
 
 ## The chain of one step
 
 <RrmChainDiagram />
 
-The functions are attached to the base stations rather than to the network. Each cell is an object with its own
-protocol stack, a MAC layer for resource allocation and an RRC layer for control, which gives three properties:
+The functions belong to the base stations, not to the network. Each cell is an object with its own protocol stack: a
+MAC layer for resource allocation and an RRC layer for control. This gives three properties:
 
 - **Local state**: role, radio-unit status, pairing and received messages belong to the cell.
 - **Independent cells**: each cell runs its functions on its own cadence and configuration, so cells can react at
@@ -34,40 +34,39 @@ protocol stack, a MAC layer for resource allocation and an RRC layer for control
 - **Signalling**: a cell learns about another by messages between their RRC layers, not by reading its state, as in a
   real network.
 
-Below the MAC, the physical layer is represented by the [link-abstraction models](/reference/models/#link-level-and-energy).
-Cadences live in the [simulation configuration](/reference/processing/#the-rescheduling-rule), and cell settings,
-thresholds and pairings in the network table, so [Dedalo](/reference/dedalo/) can change them; re-selection priorities
-are evaluated at run time, so an external controller can change the association policy mid-run.
+Below the MAC, the [link-abstraction models](/reference/models/#link-level-and-energy) represent the physical layer.
+Cadences live in the [simulation configuration](/reference/processing/#the-rescheduling-rule); cell settings,
+thresholds and pairings live in the network table, so [Dedalo](/reference/dedalo/) can change them. Re-selection
+priorities are evaluated at run time, so an external controller can change the association policy mid-run.
 
 ## Cell roles
 
-Cells on the lowest downlink carrier are **coverage** cells and keep the service alive; cells on higher carriers are
+Cells on the lowest downlink carrier are **coverage** cells and keep the service alive. Cells on higher carriers are
 **capacity** cells and may sleep when their resources are not needed. The role is stored in `cell_role`. With one
-carrier every cell is coverage and pairing is skipped; with several, only the lowest one is coverage. A third role,
-`coverage_capacity`, set through Dedalo, lets a cell do both: wake its own capacity partners, and sleep with respect to
-a layer above it.
+carrier, every cell is coverage and pairing is skipped; with several, only the lowest one is coverage. A third role,
+`coverage_capacity`, set through Dedalo, does both: it wakes its own capacity partners and sleeps with respect to a
+layer above it.
 
 ## Cell pairing
 
 Pairing decides which cells may coordinate, and so which RRC layers exchange messages. It reproduces what an operator
-could do offline: aggregate UE measurement reports over hours and days and derive which cells are seen together. Rather
-than one instantaneous state or plain distance, Giulia aggregates simulated radio measurements.
+could do offline: aggregate UE measurement reports over hours and days, and derive which cells are seen together.
+Giulia aggregates simulated radio measurements, not one instantaneous state or plain distance.
 
 <PairingDiagram />
 
 Pairing runs once, inside the constructor, in three stages. A dedicated simulation of the same deployment computes the
-RSRP alone, over 100 UE realizations for stochastic layouts (one for a grid), with shadowing removed. The beam-level
-RSRP is reduced to cell level, the best beam per UE and cell, and turned into the **fallback adjacency matrix**: for
-each cell $c$, its UEs $\mathcal{U}_c$ are re-associated as if $c$ were unavailable, using only the cells of layer $l$,
-and
+RSRP alone, over 100 UE realizations for stochastic layouts (one for a grid), without shadowing. The beam-level RSRP is
+reduced to cell level, the best beam per UE and cell, and turned into the **fallback adjacency matrix**. For each cell
+$c$, its UEs $\mathcal{U}_c$ are re-associated as if $c$ were unavailable, using only the cells of layer $l$, and
 
 $$
 w^{(l)}_{c,c'} = \frac{\bigl|\hat{\mathcal{U}}^{(l)}_{c'}\bigr|}{\bigl|\mathcal{U}_c\bigr|}
 $$
 
 is the share of $c$'s UEs that would land on $c'$. The weights of all layers form row $\mathbf{f}_c$ of the matrix
-$\mathbf{F}$, which is generally not symmetric: the UEs of two cells see different propagation. Each capacity cell is
-then paired with the coverage cell that would absorb most of its load,
+$\mathbf{F}$, generally not symmetric: the UEs of two cells see different propagation. Each capacity cell is then
+paired with the coverage cell that would absorb most of its load,
 
 $$
 p(c) = \arg\max_{c' \in \mathcal{C}_\text{cov}} \; w^{(\text{cov})}_{c,c'}, \qquad c \in \mathcal{C}_\text{cap},
@@ -76,37 +75,37 @@ $$
 and the result is written into `paired_cell`: a capacity cell lists its coverage cell, a coverage cell lists all its
 capacity cells.
 
-The pairing can take most of the construction time, so it is stored and reused. Its key combines two SHA-256 hashes,
-one of the network table (column names, types and values, without the row index), one of the pairing settings (model,
-UE region, distribution, wraparound), and lives in `data/pairing_sym_results/`. On the 4G/5G multilayer scenario the
-first run spent 74 s on pairing; the next one loaded it in 0.2 s. Pairing is computed per `Giulia` instance and handed
-to the RRC layers at the first `configure()`, so any override belongs between the constructor and that call.
+The pairing can take most of the construction time, so it is stored and reused in `data/pairing_sym_results/`. Its key
+combines two SHA-256 hashes: one of the network table (column names, types and values, without the row index), one of
+the pairing settings (model, UE region, distribution, wraparound). On the 4G/5G multilayer scenario, the first run
+spent 74 s on pairing; the next loaded it in 0.2 s. Pairing is computed per `Giulia` instance and handed to the RRC
+layers at the first `configure()`, so any override belongs between the constructor and that call.
 
 ## Traffic
 
-The cell load that energy decisions read is the PRBs the served UEs need. The default model splits the PRBs equally
-among the UEs of each beam. The **rate-requirement** model gives each UE a target rate $R_u$ and derives its PRBs from
-the SINR $\gamma_u$, through the spectral efficiency $\eta_u = \log_2(1 + \gamma_u)$:
+Energy decisions read the cell load: the PRBs the served UEs need. The default model splits the PRBs equally among the
+UEs of each beam. The **rate-requirement** model gives each UE a target rate $R_u$ and derives its PRBs from the SINR
+$\gamma_u$, through the spectral efficiency $\eta_u = \log_2(1 + \gamma_u)$:
 
 $$
 N^\text{req}_u = \min\!\left( \left\lceil \frac{R_u}{N_\text{sc}\, \Delta f\, \eta_u} \right\rceil,\; N^\text{prb-max}_u \right)
 $$
 
 with $N_\text{sc}$ subcarriers per PRB and spacing $\Delta f$. The cap is the most a UE can get when the cell's PRBs are
-shared, so an overloaded cell splits its resources as evenly as possible. The SINR is the data beam's effective SINR when
-available, the SSB's otherwise. Two fields of the UE table select the model, `traffic_generation_model` (by default
-`strict_prb_fair_per_cell_beam`) and `ue_target_rate_Mbps`, and since the UE table is rebuilt at every episode, they are
-set through Dedalo in Process Real Time.
+shared, so an overloaded cell splits its resources as evenly as possible. The SINR is the data beam's effective SINR
+when available, the SSB's otherwise. Two fields of the UE table select the model: `traffic_generation_model` (by
+default `strict_prb_fair_per_cell_beam`) and `ue_target_rate_Mbps`. The UE table is rebuilt at every episode, so they
+are set through Dedalo in Process Real Time.
 
 <TrafficChart />
 
 ## Carrier shutdown
 
-Each cell's RRC layer is a container: it holds the managed state (role, radio-unit status, pairing, connected UEs),
+Each cell's RRC layer is a container. It holds the managed state (role, radio-unit status, pairing, connected UEs),
 hosts the control functions, carries the signalling and reaches the MAC for the load. Carrier shutdown is the function
 it hosts today; channel or symbol shutdown would fit the same structure. Messages go into the destination's queue and
-are processed when that cell next runs; their names follow `#Event_<Name>` and are checked before sending, and a cell
-talks only to its paired cells.
+are processed when that cell next runs. Their names follow `#Event_<Name>` and are checked before sending. A cell talks
+only to its paired cells.
 
 What the function does depends on the role:
 
@@ -122,42 +121,47 @@ $$
 \rho_c + \rho_v \le \Theta^\text{off}_c ,
 $$
 
-with $\rho$ the PRB usage; with no paired coverage cell, it cannot switch off. A coverage cell $v$ asks for capacity
+with $\rho$ the PRB usage. With no paired coverage cell, it cannot switch off. A coverage cell $v$ asks for capacity
 back when
 
 $$
 \rho_v > \Theta^\text{on}_v ,
 $$
 
-and wakes one partner per evaluation: the sleeping one that served the most UEs before it switched off, which every
-cell records before deciding. It first checks whether a request is already pending, so several coverage cells sharing
-a partner cannot cause a ping-pong of requests.
+and wakes one partner per evaluation: the sleeping one that served the most UEs before switching off, which every cell
+records before deciding. It first checks whether a request is already pending, so coverage cells sharing a partner
+cannot cause a ping-pong of requests.
 
 <ShutdownDiagram />
 
-A shutdown sets the cell's transmit power to −∞ dBm; a wake-up restores the configured value. The RSRP of a sleeping
-cell is then −∞, so selection and re-selection move its UEs to the coverage layer. In the engine, a cell that shuts
-down returns `-1` and leaves the queue; the waking coverage cell sends `#Event_CarrierShutdownWakeUp` and re-inserts
-the target's event, which then reads the message, restores its power and resumes its period.
+A shutdown sets the cell's transmit power to −∞ dBm; a wake-up restores the configured value. A sleeping cell's RSRP is
+then −∞, so selection and re-selection move its UEs to the coverage layer. In the engine, a cell that shuts down returns
+`-1` and leaves the queue. The waking coverage cell sends `#Event_CarrierShutdownWakeUp` and re-inserts the target's
+event, which reads the message, restores its power and resumes its period.
 
 ## What it saves
 
 <CsPowerChart />
 
-`Power_Consumption` turns each radio unit's state and load into kilowatts every step. It exports
-`power_consumption_per_radio_unit_kW` and `power_consumption_per_radio_unit_incl_bbu_kW` to `ru_kpi`, `P_base_band_W` to
-`bbu_kpi`, and the PRB usage that drives it, `BaseStations.prb_usage_per_cell`, to `cell_kpi`, so a saving can be read
-against the load that produced it. The network total, `total_network_power_consumption_kW`, exists only in the NPZ
-archive.
+`Power_Consumption` turns each radio unit's state and load into kilowatts every step. It exports:
 
-Two cautions before quoting a figure. The power event runs before the RRC events, so a shutdown at step $k$ appears in
-the power at step $k+1$. And the rules have no hysteresis: with very different layer bandwidths the network can enter a
-one-step on–off cycle whose average means little. `radio_unit_status_carrierShutdown_memory` holds each cell's history.
+- `power_consumption_per_radio_unit_kW` and `power_consumption_per_radio_unit_incl_bbu_kW` to `ru_kpi`;
+- `P_base_band_W` to `bbu_kpi`;
+- the PRB usage that drives it, `BaseStations.prb_usage_per_cell`, to `cell_kpi`, so a saving can be read against the
+  load that produced it.
+
+The network total, `total_network_power_consumption_kW`, exists only in the NPZ archive.
+
+Two cautions before quoting a figure. The power event runs before the RRC events, so a shutdown at step $k$ shows in
+the power at step $k+1$. And the rules have no hysteresis: with very different layer bandwidths, the network can enter
+a one-step on–off cycle whose average means little. `radio_unit_status_carrierShutdown_memory` holds each cell's
+history.
 
 ## Turning it on
 
 Write the flag after the constructor, which builds the table and the pairing, and before the first `configure()`,
-which schedules the events. Both roles need it: the capacity cell to be scheduled at all, the coverage cell to wake it.
+which schedules the events. Both roles need it: the capacity cell to be scheduled at all, the coverage cell to wake
+it.
 
 ```python
 g = Giulia("GiuliaStd", "3GPPTR38_901_4G_5G_multilayer")
@@ -169,15 +173,15 @@ for episode_index in range(number_of_episodes):
     ...
 ```
 
-Give the run several steps: the reference entry point runs one step per episode, enough to switch cells off, never to
+Give the run several steps. The reference entry point runs one step per episode: enough to switch cells off, never to
 see them recover.
 
 ## Known limitations
 
-- Each capacity cell has one coverage partner in the built-in pairing models; Dedalo's hierarchical pairing appends
+- In the built-in pairing models, each capacity cell has one coverage partner. Dedalo's hierarchical pairing appends
   more, and the wake-up logic handles lists.
 - The matching of message names works for the single event name in use today but is fragile.
 - A wake-up restores the transmit power recorded at the first step, so a power change made at run time is lost after a
   shutdown and wake-up cycle.
-- A cell configured to start asleep keeps its event and is polled every step, while a cell that shuts down at run time
-  leaves the queue.
+- A cell configured to start asleep keeps its event and is polled every step; a cell that shuts down at run time leaves
+  the queue.

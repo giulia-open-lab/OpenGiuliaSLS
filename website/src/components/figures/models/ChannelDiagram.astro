@@ -76,9 +76,8 @@ const story = [
 	<DNode id="sionna" {...N.sionna} title="Sionna, optional" sub="OFDM or ray tracing" tone="soft" />
 
 	<Fragment slot="caption">
-		The slow gain adds the antenna pattern gain and the shadowing to the losses: <code>G = A − L − O2I + S</code> in dB. Fast
-		fading mixes a deterministic LoS part weighted by √(K/(K+1)) with Rayleigh scattering weighted by √(1/(K+1)). When
-		Sionna is installed, its TR 38.901 OFDM channel, or a ray-traced one for data-driven scenarios, takes the place of
-		the analytical fading.
+		Slow gain, in dB: <code>G = A − L − O2I + S</code>. Fast fading mixes a LoS part weighted by √(K/(K+1)) with Rayleigh
+		scattering weighted by √(1/(K+1)). With Sionna installed, its TR 38.901 OFDM channel, or a ray-traced one for
+		data-driven scenarios, replaces the analytical fading.
 	</Fragment>
 </Diagram>

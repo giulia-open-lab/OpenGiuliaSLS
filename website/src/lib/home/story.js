@@ -256,7 +256,7 @@
 	const RM_TXT = [
 		'Cells: {S} sites {I} m apart, three cells each, in the ITU-R M.2135 urban macro layout.',
 		'UEs: {N}, placed uniformly at random with the episode’s seed.',
-		'Best cell: each UE joins the cell of its strongest SSB beam. The layout wraps around, so {W} UEs near the edge join a cell across the opposite edge.',
+		'Serving cell: each UE joins the cell of its strongest SSB beam. The layout wraps around, so {W} UEs near the edge join a cell across the opposite edge.',
 		'Throughput: from the effective SINR of each UE’s CSI-RS beam. Mean {M} Mbps, 5th percentile {P} Mbps, median {D} Mbps, highest {X} Mbps.',
 	];
 	let rmStep = null;
@@ -408,7 +408,7 @@
 		});
 		const pick = segment(
 			$('rm-steps'),
-			['Cells', 'UEs', 'Best cell', 'Throughput'].map((t, k) => ({ n: k + 1, t: t })),
+			['Cells', 'UEs', 'Serving cell', 'Throughput'].map((t, k) => ({ n: k + 1, t: t })),
 			(k) => show(k),
 			3,
 		);
@@ -465,7 +465,7 @@
 	const famShow = (k, flash) => {
 		const f = FAM[k];
 		$('fam-name').textContent =
-			f[1] + ': the large-scale models change with the standard; the rest of the chain is shared.';
+			f[1] + ': only the large-scale models change.';
 		Object.entries(f[2]).forEach(([id, t]) => {
 			const b = $('c-' + id);
 			b.querySelector('.note').textContent = t || 'not modelled';
@@ -831,13 +831,13 @@
 		[
 			[
 				((pc / pb - 1) * 100).toFixed(2) + '%',
-				'terrestrial power against global Bayesian optimization, averaged over the four scenarios',
+				'terrestrial power against global Bayesian optimization, average of four scenarios',
 				1,
 			],
 			[((pc / pn - 1) * 100).toFixed(2) + '%', 'against no carrier shutdown, every cell on', 0],
 			[
 				String(G.combo.cells),
-				'terrestrial cells: 19 sites with a 4G coverage and a 5G capacity layer, under a HAPS',
+				'terrestrial cells, under a HAPS',
 				0,
 			],
 		].forEach(([v, t, hl]) => {
@@ -853,7 +853,7 @@
 		H(
 			'p',
 			null,
-			'Fraction of the power range drawn by the 114 terrestrial cells; lower is less power. Each scenario is a traffic level and an hour of the day.',
+			'Share of the power range drawn by the 114 terrestrial cells; lower is less power. Each scenario: a traffic level and an hour.',
 			tt,
 		);
 		const SER = [
@@ -1017,7 +1017,7 @@
 			'cap',
 			'Global BO and ComBO: averages of ' +
 				G.combo.runs +
-				' independent runs, evaluated in an environment the optimization never saw. Satisfaction is the share of each UE’s demanded rate that it gets.',
+				' runs, evaluated in an environment the optimization never saw. Satisfaction: the share of its demanded rate a UE gets.',
 			host,
 		);
 	}

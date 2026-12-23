@@ -77,8 +77,8 @@ const story = [
 	<DNode id="pair" {...N.pair} title="Cell pairing" sub="who absorbs whom" tone="soft" />
 
 	<Fragment slot="caption">
-		The load exists only once the scheduler has allocated the step, so the shutdown decision must come after it; and
-		power is evaluated before the decision, so a shutdown shows in the power figures one step later. Rescheduling
-		intervals must respect the same order, or a decision would read a state that has not been updated.
+		The load exists only once the scheduler has allocated the step, so the shutdown decision comes after it. Power is
+		evaluated before the decision, so a shutdown shows in the power one step later. Rescheduling intervals must keep this
+		order, or a decision would read a stale state.
 	</Fragment>
 </Diagram>

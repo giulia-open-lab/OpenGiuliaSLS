@@ -45,9 +45,8 @@ const story = [
 	<DNode id="cov" {...N.cov} title="Coverage cell" sub="4G · wakes its partners" tone="1" meter hot={70} />
 
 	<Fragment slot="caption">
-		The shutdown rule budgets the pair: a capacity cell switches off only if its load plus its coverage cell's stays
-		under Θ<sub>off</sub>, so even an idle capacity cell stays on when its partner is busy. A coverage cell above
-		Θ<sub>on</sub> wakes one partner per evaluation, the one that served the most UEs before it slept, and never sends a
-		second request while one is pending.
+		A capacity cell switches off only if its load plus its coverage cell's stays under Θ<sub>off</sub>, so an idle cell
+		stays on while its partner is busy. A coverage cell above Θ<sub>on</sub> wakes one partner per evaluation, the one
+		that served the most UEs, and sends no second request while one is pending.
 	</Fragment>
 </Diagram>

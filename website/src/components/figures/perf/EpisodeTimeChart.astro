@@ -53,7 +53,7 @@ const rows = (['multilayer', 'uma'] as const).flatMap((k) =>
 <ChartFrame
 	spec={spec}
 	title="Time per simulation episode"
-	sub="Mean over ten episodes on one RTX A6000 GPU; the 2.7 to 2.9 s of initialization are paid once per run."
+	sub="Mean over ten episodes; initialization, 2.7 to 2.9 s, is paid once per run."
 	controls={[{ name: 'scenario', label: 'Scenario', initial: 'multilayer', options: [{ value: 'multilayer', label: '4G/5G multilayer' }, { value: 'uma', label: 'ITU-R M.2135 UMa' }] }]}
 	legend={[
 		{ cls: 'base-2', label: 'configure()' },

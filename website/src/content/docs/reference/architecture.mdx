@@ -6,30 +6,30 @@ description: 'How Giulia is organized: two phases, two presets, an event-driven 
 import ArchitectureDiagram from '../../../components/figures/arch/ArchitectureDiagram.astro';
 import PresetDiagram from '../../../components/figures/arch/PresetDiagram.astro';
 
-Giulia keeps each job of a system-level simulation in its own configurable component: scenario configuration,
-network initialization, event management, radio and channel modelling, radio resource management (RRM) and
-performance evaluation. New models and algorithms slot into that chain without rewriting it.
+Each job of the simulation is its own configurable component: scenario configuration, network initialization, event
+management, radio and channel modelling, radio resource management (RRM) and performance evaluation. New models and
+algorithms slot into this chain without rewriting it.
 
 <ArchitectureDiagram />
 
 ## Two phases
 
-**Initialization** builds the simulation once: it reads the configuration, picks the preset, generates the deployment
-and sets up every static component. **Processing** then prepares the event-driven engine and runs the interconnected
-processes, channel, RRM and performance, at the times the engine schedules them.
+**Initialization** runs once. It reads the configuration, picks the preset, generates the deployment and sets up the
+static components. **Processing** prepares the event-driven engine, then runs channel, RRM and performance at the times
+the engine schedules.
 
-Keeping the two apart pays off when the same network is evaluated again and again: the scenario is built once, and
-each operation then runs at its own update interval on the shared network state. The two phases have their own pages,
-[Initialization](/reference/initialization/) and [Processing and events](/reference/processing/).
+This pays off when the same network is evaluated many times: the scenario is built once, and each operation runs at its
+own interval on the shared network state. Each phase has its own page: [Initialization](/reference/initialization/) and
+[Processing and events](/reference/processing/).
 
-Inputs and outputs sit outside the modelling chain. A [configuration file](/reference/configuration/) defines the
-experiment, [SaveAble](/reference/output/) exposes chosen variables and KPIs, and [Dedalo](/reference/dedalo/) lets an
-external program change the network while it runs.
+Inputs and outputs sit outside the chain. A [configuration file](/reference/configuration/) defines the experiment.
+[SaveAble](/reference/output/) exposes the chosen variables and KPIs. [Dedalo](/reference/dedalo/) lets an external
+program change the network while it runs.
 
 ## Presets
 
-A preset decides how the components are instantiated and chained for a class of scenarios, so the same models can be
-assembled into different pipelines. Giulia ships two.
+A preset decides how the components are built and chained for a class of scenarios, so the same models can form
+different pipelines. Giulia ships two.
 
 | | `GiuliaStd` | `GiuliaMfl` |
 | --- | --- | --- |
@@ -39,28 +39,27 @@ assembled into different pipelines. Giulia ships two.
 | Choose it for | inter-frequency or inter-layer handover, anything that needs the whole network at once | studies where layers can be evaluated apart, such as some power-consumption analyses |
 
 Neither is better in general: the analysis decides. On the heaviest benchmark, GiuliaMfl saves 7% of the time and 35%
-of the average GPU memory ([Performance](/reference/performance/)). The difference comes from the order of the chain:
+of the average GPU memory ([Performance](/reference/performance/)). The difference is the order of the chain:
 
 <PresetDiagram />
 
-Both presets live in `giulia/presets/`, `g_standard_preset.py` and `g_multi_frequency_layer_preset.py`, and expose the
-same constructor and the same methods. The `preset` entry of the configuration picks one at run time.
+Both live in `giulia/presets/` (`g_standard_preset.py`, `g_multi_frequency_layer_preset.py`), with the same constructor
+and methods. The `preset` entry of the configuration picks one at run time.
 
 ## The event-driven engine
 
-At the core of Giulia is a custom event-driven engine. During initialization the preset registers its operations with
-the engine together with their timing; an event names an operation, the time of its first execution and, when it
-repeats, its rescheduling interval. A processed event can be rescheduled or removed.
+At Giulia's core is a custom event-driven engine. During initialization, the preset registers its operations and their
+timing. An event names an operation, the time of its first run and, if it repeats, its interval. A processed event can
+be rescheduled or removed.
 
-This is what lets mobility, measurements, association, traffic and RRM decisions run on different timescales, and what
-makes snapshot and time-domain simulations two uses of the same engine. A new network-control function is added by
-defining its operation and its schedule, without redesigning the workflow. [Processing and events](/reference/processing/)
-describes the mechanism in detail.
+So mobility, measurements, association, traffic and RRM decisions can run on different timescales, and snapshot and
+time-domain simulations use the same engine. A new network-control function needs only its operation and its schedule.
+[Processing and events](/reference/processing/) has the details.
 
 ## The modelling chain
 
-Inside each step the engine runs the chain below. The figure above groups it into four blocks; in practice the events
-decide which functions run in a given step.
+Each step runs the chain below. The figure above groups it into four blocks; in practice the events decide which
+functions run in a step.
 
 1. **Playground**: the reference site grid, the UE area and any hotspots (`giulia/playground/`).
 2. **Network deployment**: base stations and their per-cell parameters, from the per-scenario builders in
@@ -79,14 +78,13 @@ decide which functions run in a given step.
 13. **Energy**: power per radio unit and for the network.
 14. **Energy saving**: the per-cell carrier-shutdown decisions, scheduled last so they act on the next step; see
     [Energy efficiency](/reference/energy-efficiency/).
-15. **Output**: every registered SaveAble variable is collected, and written at the end in the enabled formats.
+15. **Output**: every registered SaveAble variable is collected, then written at the end in the enabled formats.
 
 ## Interfaces for external programs
 
-The models, RRM functions and evaluation modules are kept apart from the interfaces that configure the simulator and
-expose its results. An optimizer, a learning framework or an agent can therefore set parameters, run simulations and
-read observations without touching Giulia's internal logic, and being in Python, Giulia sits naturally next to
-numerical and learning libraries.
+Models, RRM functions and evaluation are kept apart from the interfaces that configure the simulator and expose its
+results. An optimizer, a learning framework or an agent can set parameters, run simulations and read observations
+without touching Giulia's internals. Being in Python, Giulia fits next to numerical and learning libraries.
 
 | Interface | Direction | When it acts |
 | --- | --- | --- |
@@ -115,5 +113,5 @@ numerical and learning libraries.
 | `giulia/outputs/` | SaveAble registry, collection and export, monitor, output reader |
 | `giulia/config/` | the in-memory simulation configuration |
 
-Around the package, `main.py` starts a run, `examples/` holds the entry points, `dedalo/` the configuration interface,
+Around the package: `main.py` starts a run, `examples/` holds the entry points, `dedalo/` the configuration interface,
 `scripts/` the installer and helpers, `tests/` the regression and unit tests, and `shadowing/` the shadowing maps.

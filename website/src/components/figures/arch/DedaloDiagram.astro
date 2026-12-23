@@ -71,8 +71,7 @@ const story = [
 	<DNode id="proc" {...N.proc} title="Giulia Processing" sub="episodes and steps" />
 
 	<Fragment slot="caption">
-		An external program never writes into Giulia Init or Processing directly: every change to a running simulation
-		goes through Dedalo, which sits inside the simulator and follows its execution order. Reading goes through SaveAble,
-		live or from files. Together they close the loop: each decision uses the state the previous interval produced.
+		Every change to a running simulation goes through Dedalo, which follows the simulator’s execution order. Reading goes
+		through SaveAble, live or from files. Each decision uses the state of the previous interval.
 	</Fragment>
 </Diagram>

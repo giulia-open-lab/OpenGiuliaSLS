@@ -3,26 +3,28 @@ title: Capabilities and limitations
 description: 'What Giulia models and measures today, and where it stops: the scope, the known defects and the rough edges of the current version.'
 ---
 
-Giulia is a system-level simulator: it models whole networks of cells and users over time, abstracting the physical
-layer through lookup tables rather than simulating it symbol by symbol. This page sums up what that covers today, and
-what it does not, as found in the code and in the runs behind this site.
+Giulia is a system-level simulator: it models networks of cells and users over time, and abstracts the physical layer
+through lookup tables instead of simulating it symbol by symbol. This page sums up what it covers today and what it
+does not, as found in the code and in the runs behind this site.
 
 ## What it does
 
 ### Scenarios and channels
 
-- 48 scenario and propagation configurations from ITU-R M.2135, 3GPP TR 36.814, TR 38.901, TR 36.777 (aerial UEs) and
-  TR 38.811 (non-terrestrial networks and HAPS), multi-layer and multi-RAT 4G/5G/6G deployments, and data-driven
-  layouts; see [Models](/reference/models/).
+- 48 scenario and propagation configurations: ITU-R M.2135, 3GPP TR 36.814, TR 38.901, TR 36.777 (aerial UEs) and TR
+  38.811 (non-terrestrial networks and HAPS), multi-layer and multi-RAT 4G/5G/6G deployments, data-driven layouts; see
+  [Models](/reference/models/).
 - The full channel chain: LoS state, K-factor, path loss, outdoor-to-indoor loss, spatially correlated shadowing,
-  antenna patterns, array steering vectors, Rician fast fading per PRB, SSB and CSI-RS precoding; ITU-R P-series
-  atmospheric losses for NTN; an optional Sionna channel, TR 38.901 OFDM or ray-traced for data-driven scenarios.
+  antenna patterns, array steering vectors, Rician fast fading per PRB, SSB and CSI-RS precoding.
+- ITU-R P-series atmospheric losses for NTN.
+- An optional Sionna channel: TR 38.901 OFDM, or ray-traced for data-driven scenarios.
 - Heterogeneous networks: every cell has its own technology, carrier, antennas and propagation models.
 
 ### Radio resource management and energy
 
-- Cell selection, frequency-priority re-selection, beam selection, per-cell MAC scheduling with fair sharing or
-  per-UE rate requirements, per-cell RRC with inter-cell signalling.
+- Cell selection, frequency-priority re-selection and beam selection.
+- Per-cell MAC scheduling, with fair sharing or per-UE rate requirements.
+- Per-cell RRC with inter-cell signalling.
 - Cell roles, measurement-based cell pairing, and distributed carrier shutdown with shutdown and wake-up rules.
 - Power consumption per radio unit, per baseband unit and for the network, from each unit's state and load.
 
@@ -31,16 +33,17 @@ what it does not, as found in the code and in the runs behind this site.
 - Snapshot and time-domain simulation on one event-driven engine, each function on its own cadence.
 - Static UEs or mobility (straight or circular walks); downlink, uplink or both.
 - Reproducible runs from a single seed; independent episodes by incrementing it.
-- GPU execution through PyTorch: 0.35 s per episode for ITU-R M.2135 UMa and 7.89 s for the 4G/5G multilayer network
-  on an RTX A6000 ([Performance](/reference/performance/)).
+- GPU execution through PyTorch: 0.35 s per episode for ITU-R M.2135 UMa, 7.89 s for the 4G/5G multilayer network
+  ([Performance](/reference/performance/)).
 
 ### Interfaces
 
-- One YAML file per experiment; [Dedalo](/reference/dedalo/) to change a live simulation before episodes and steps.
-- [SaveAble](/reference/output/): any module exposes its variables by declaring them, read live by the monitor or
-  exported to Parquet, one typed dataset per entity, with a generated catalog of every key.
-- A Python API that optimizers drive directly; the repository includes a reference notebook for Bayesian optimization,
-  `examples/ott_integration/bo_integration.ipynb`, and the [ComBO](/combo/) study is built on these interfaces.
+- One YAML file per experiment.
+- [Dedalo](/reference/dedalo/) changes a live simulation before episodes and steps.
+- [SaveAble](/reference/output/): any module exposes its variables by declaring them. The monitor reads them live, or
+  they are exported to Parquet, one typed dataset per entity, with a generated catalog of every key.
+- A Python API that optimizers drive directly. The repository includes a reference notebook for Bayesian optimization,
+  `examples/ott_integration/bo_integration.ipynb`; the [ComBO](/combo/) study is built on these interfaces.
 
 ## Where it stops
 
@@ -48,8 +51,8 @@ what it does not, as found in the code and in the runs behind this site.
 
 - The physical layer is abstracted: BLER-against-SINR tables and the MIESM mapping, not a link-level simulation.
 - The protocol stack models MAC and RRC; the lower layers are represented by the link abstraction.
-- GiuliaMfl processes frequency layers one at a time and does not keep cross-layer information; inter-frequency
-  studies need GiuliaStd.
+- GiuliaMfl processes frequency layers one at a time and keeps no cross-layer information; inter-frequency studies
+  need GiuliaStd.
 - Only the lowest carrier becomes a coverage layer; other topologies are built through Dedalo.
 - Results are buffered in memory and written at the end of the run.
 
@@ -57,42 +60,43 @@ what it does not, as found in the code and in the runs behind this site.
 
 - It ships disabled: no cell has `radio_enable_carrier_shutdown` set. [Turning it on](/reference/energy-efficiency/#turning-it-on)
   takes one line between the constructor and the first `configure()`.
-- Its rules have no hysteresis, and with very different layer bandwidths a cell can switch on and off every step.
+- Its rules have no hysteresis: with very different layer bandwidths, a cell can switch on and off every step.
 - Power reflects a decision one step later, because power is computed before the RRC events.
-- The built-in pairing gives each capacity cell one coverage partner, message names are matched in a fragile way, and
-  a wake-up restores the transmit power recorded at the first step.
+- The built-in pairing gives each capacity cell one coverage partner.
+- Message names are matched in a fragile way.
+- A wake-up restores the transmit power recorded at the first step.
 
 ### Configuration
 
-- Booleans are read as text, so `false` means true for `enable_GPU`, `wraparound`, `regression` and `plots`; leave an
-  entry empty for its default, and use `CUDA_VISIBLE_DEVICES=""` to force the CPU.
+- Booleans are read as text, so `false` means true for `enable_GPU`, `wraparound`, `regression` and `plots`. Leave an
+  entry empty for its default; use `CUDA_VISIBLE_DEVICES=""` to force the CPU.
 - `save_results` and `regression` are stored but read by no module: `output.formats` decides what is written.
 - Only the `EV` entry point runs through `main.py`; four other names are accepted and stop with `ModuleNotFoundError`.
 - Scenario parameters such as antenna heights, carriers or transmit powers are not in the file: they live in the
   scenario builders, or are changed through Dedalo.
-- Keys in `output.fields` that match nothing are ignored without a warning, and a few core KPIs, such as the network
-  total power, exist only in the NPZ archive.
+- Keys in `output.fields` that match nothing are ignored without a warning.
+- A few core KPIs, such as the network total power, exist only in the NPZ archive.
 
 ### Installation
 
 - Linux with Conda is the supported platform, and an NVIDIA GPU is all but required: the multilayer benchmark peaks at
-  10.61 GiB of GPU memory, and host memory starts around 2 GiB for the runtimes alone.
+  10.61 GiB of GPU memory. Host memory starts around 2 GiB for the runtimes alone.
 - The `Dockerfile` copies `env/environment.yml`, which is not in the repository, so `docker build` fails.
-- `pip install .` fails: setuptools finds several top-level folders (`giulia`, `dedalo`, `data`, `plots`,
-  `shadowing`) and no package list to choose from. `pyproject.toml` also reads its dependencies from
-  `requirements.txt` and `requirements-dev.txt`, which do not exist.
+- `pip install .` fails: setuptools finds several top-level folders (`giulia`, `dedalo`, `data`, `plots`, `shadowing`)
+  and no package list. `pyproject.toml` also reads its dependencies from `requirements.txt` and `requirements-dev.txt`,
+  which do not exist.
 - `environment.yml` reproduces the validated versions but lacks `rich`, `requests`, `tomlkit` and `pylint`; the test
   runner needs `rich`.
-- `scripts/installer.sh` installs the newest PyTorch that Sionna 2.0.1 accepts, 2.16.0 when tested, rather than the
-  validated 2.13.0; both ran the examples on this site.
-- `scripts/download_shadowing_files.py` fetches the maps from a server reachable only from the UPV network; the public
+- `scripts/installer.sh` installs the newest PyTorch that Sionna 2.0.1 accepts, 2.16.0 when tested, not the validated
+  2.13.0. Both ran the examples on this site.
+- `scripts/download_shadowing_files.py` fetches the maps from a server reachable only from the UPV network. The public
   repository already provides them through Git LFS.
 
 ### Tests
 
 - The regression references no longer match the reference entry point: they hold three steps per episode, the entry
-  point runs one, and the comparison fails. The unit tests pass.
+  point runs one, so the comparison fails. The unit tests pass.
 
 ### Licensing
 
-- The repository contains no license file, so the terms under which the code may be reused are not stated.
+- The repository has no license file, so the terms for reusing the code are not stated.

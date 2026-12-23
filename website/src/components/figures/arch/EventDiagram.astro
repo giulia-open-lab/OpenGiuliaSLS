@@ -68,8 +68,8 @@ const initiallyOff = Object.fromEntries(lanes.flatMap((l, li) => steps.map((t) =
 	)}
 
 	<Fragment slot="caption">
-		By default every operation shares one interval, so the whole chain runs once per step. Giving operations different
-		intervals in <code>event_scheduling_info</code> lets mobility or channel updates run faster than association or RRM
-		decisions, all on the same network state.
+		By default all operations share one interval, so the chain runs once per step. Different intervals in
+		<code>event_scheduling_info</code> let mobility or channel updates run faster than association or RRM, on the same
+		network state.
 	</Fragment>
 </Diagram>
