@@ -97,6 +97,10 @@
 .g-btn {
 	box-shadow: inset 0 0 0 1.5px var(--g-ink);
 }
+/* Starlight spaces sibling blocks in prose; inside a control the buttons and groups sit on one line */
+.sl-markdown-content :is(.g-controls, .g-seg, .g-steps) > * {
+	margin-top: 0;
+}
 .g-seg-label {
 	font-size: 0.8125rem;
 	color: var(--g-ink-2);
@@ -338,13 +342,16 @@
 	color: var(--g-ink-strong);
 }
 
-/* Stat tiles: label, value, unit at reading size */
 /* Stat tiles: a heavy rule, the value large, the label under it */
 .g-stats {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
 	gap: 1.25rem 1.5rem;
 	margin: 1.75rem 0;
+}
+/* Four tiles go two by two, never three and one: a column is at least half the row, and one column below 20rem */
+.g-stats:has(> .g-stat:nth-child(4):last-child) {
+	grid-template-columns: repeat(auto-fill, minmax(max(10rem, calc((100% - 1.5rem) / 2)), 1fr));
 }
 /* An award below a paper's title: the yellow mark, a medal, the award's name */
 .g-award {
