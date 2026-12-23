@@ -177,7 +177,7 @@
 
 /* Event timeline */
 .g-home .tl{overflow-x:auto;margin:22px 0 4px}
-.g-home .tl-grid{display:grid;grid-template-columns:220px repeat(4,minmax(96px,1fr));min-width:700px;position:relative}
+.g-home .tl-grid{display:grid;grid-template-columns:200px repeat(6,minmax(92px,1fr));min-width:780px;position:relative}
 .g-home .tl-h{font:700 13px var(--sl-font-mono);color:var(--sl);text-align:center;padding:0 0 10px;border-bottom:2px solid var(--ink)}
 .g-home .tl-l{padding:12px 12px 12px 0;border-bottom:1px solid var(--ln)}
 .g-home .tl-l b{display:block;font-size:15px}.g-home .tl-l span{font-size:13px;color:var(--sl)}

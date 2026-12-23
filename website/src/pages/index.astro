@@ -252,7 +252,7 @@ const AUTHORS = [
 					Each module is an event in one queue and says when it runs next. Fast and slow processes share one network.
 				</p>
 				<div class="bar">
-					<button class="play" type="button" id="ev-play" aria-label="Play the four steps">
+					<button class="play" type="button" id="ev-play" aria-label="Play the six steps">
 						<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z"></path></svg>
 					</button>
 					<div class="seg" role="group" aria-label="Simulated time" id="ev-steps"></div>
@@ -260,9 +260,9 @@ const AUTHORS = [
 				</div>
 				<div class="tl"><div class="tl-grid" id="tl"></div></div>
 				<p class="cap">
-					Four steps of 10⁶ µs. By default every operation shares one interval, so the whole chain runs once per step.
-					Giving operations different intervals in <code>event_scheduling_info</code> lets mobility or channel updates run
-					faster than association or RRM decisions, all on the same network state.
+					Six steps of 10⁶ µs, with an example <code>event_scheduling_info</code>: shadowing every 5 s, cell selection
+					every 2 s, fading, SINR and rate every second. By default all operations share one interval, so the whole chain
+					runs at every step.
 				</p>
 				<p class="more"><a href={href('/reference/processing/')}>Processing and events in the reference manual →</a></p>
 			</div>

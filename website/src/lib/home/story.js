@@ -487,42 +487,50 @@
 	famShow(0, false);
 
 	/* ---------- event timeline ---------- */
+	// An example of event_scheduling_info with three cadences: shadowing every 5 s, cell selection every 2 s and
+	// the fast chain every second. A capacity cell also leaves the queue at t = 2 s and is woken at t = 4 s.
+	const T = ['t = 0', 't = 1 s', 't = 2 s', 't = 3 s', 't = 4 s', 't = 5 s'];
+	const RUN = (s) => ['run', '', s === 1 ? 'returns 10⁶ µs → again in 1 s' : 'returns ' + s + '·10⁶ µs → again in ' + s + ' s'];
 	const LANES = [
-		['UE deployment', 'once per episode'],
-		['Channel and SINR', 'every step'],
-		['MAC, one event per cell', 'every step'],
-		['Carrier shutdown', 'one capacity cell'],
-		['Performance', 'after each step'],
+		{ name: 'UE deployment', when: 'once per episode', at: [0], chip: ['place', 'k1', 'configure() places the UEs'] },
+		{ name: 'Shadowing', when: 'every 5 s', every: 5, chip: RUN(5) },
+		{ name: 'Cell selection', when: 'every 2 s', every: 2, chip: RUN(2) },
+		{ name: 'Fast fading, SINR, rate', when: 'every second', every: 1, chip: RUN(1) },
+		{
+			name: 'Carrier shutdown',
+			when: 'one capacity cell',
+			every: 1,
+			chip: RUN(1),
+			special: {
+				2: ['−1 · out', 'out', 'returns −1 → removed from the queue'],
+				3: null,
+				4: ['back', 'back', 'wake-up message → re-inserted'],
+			},
+		},
+		{ name: 'Performance', when: 'after each step', every: 1, chip: ['collect', 'k2', 'collects the exposed KPIs'] },
 	];
-	const T = ['t = 0', 't = 1 s', 't = 2 s', 't = 3 s'];
-	const CHIP = (l, t) =>
-		l === 0
-			? t === 0
-				? ['place', 'k1', 'configure() places the UEs']
-				: null
-			: l === 3
-				? t === 2
-					? ['−1 · leaves', 'out', 'returns −1 → removed from the queue']
-					: t === 3
-						? ['back', 'back', 'wake-up message → re-inserted']
-						: ['run', '', 'returns 10⁶ µs → again at the next step']
-				: l === 4
-					? ['collect', 'k2', 'collects the exposed KPIs']
-					: ['run', '', 'returns 10⁶ µs → again at the next step'];
+	const CHIP = (l, t) => {
+		const lane = LANES[l];
+		if (lane.special && t in lane.special) return lane.special[t];
+		if (lane.at) return lane.at.includes(t) ? lane.chip : null;
+		return t % lane.every === 0 ? lane.chip : null;
+	};
 	const EVN = [
-		'configure() places the UEs and registers each module as an event at t = 0; run_simulation() runs the events due at t = 0, in the order they were registered.',
-		'The step ends: Performance collects the exposed KPIs and control returns to the caller. The next call runs the events rescheduled for t = 1 s.',
-		'A lightly loaded capacity cell switches off: its event returns −1 and leaves the queue.',
-		'Its paired coverage cell needs capacity again and puts the event back in the queue.',
+		'configure() places the UEs and registers every module as an event at t = 0. The first step runs them all, in registration order.',
+		'Only the every-second chain runs: fast fading, SINR and rate. Shadowing and cell selection keep their last values.',
+		'Cell selection runs again, two seconds after the first time. A lightly loaded capacity cell switches off: its event returns −1 and leaves the queue.',
+		'The every-second chain runs again. The sleeping cell is out of the queue.',
+		'Cell selection runs again. The paired coverage cell needs capacity and puts the capacity cell’s event back in the queue.',
+		'Shadowing runs again, five seconds after the first time. Each module keeps its own cadence on the same network state.',
 	];
 	const tl = $('tl');
 	H('div', null, null, tl);
 	T.forEach((t) => H('div', 'tl-h', t, tl));
-	const cols = [[], [], [], []];
+	const cols = T.map(() => []);
 	LANES.forEach((ln, l) => {
 		const d = H('div', 'tl-l', null, tl);
-		H('b', null, ln[0], d);
-		H('span', null, ln[1], d);
+		H('b', null, ln.name, d);
+		H('span', null, ln.when, d);
 		T.forEach((_, t) => {
 			const c = H('div', 'tl-c', null, tl);
 			cols[t].push(c);
@@ -538,7 +546,7 @@
 		$('ev-steps'),
 		T.map((t, k) => ({ n: k + 1, t: t })),
 		(k) => evShow(k),
-		3,
+		T.length - 1,
 	);
 	const evShow = (k) => {
 		evPick(k);
@@ -547,8 +555,8 @@
 		tl.classList.add('fut');
 		tl.querySelectorAll('.chip').forEach((s) => s.classList.toggle('later', Number(s.dataset.t) > k));
 	};
-	player($('ev-play'), 4, evShow, 2400);
-	evShow(3);
+	player($('ev-play'), T.length, evShow, 2400);
+	evShow(T.length - 1);
 
 	/* ---------- shutdown cycle ---------- */
 	const CY = [
