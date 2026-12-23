@@ -620,7 +620,7 @@
 		$('sp-sub').textContent =
 			'One episode with ' +
 			P.platform.ues +
-			' UEs, measured on an NVIDIA RTX A6000. Building the simulator takes ' +
+			' UEs. Building the simulator takes ' +
 			P.init[0] +
 			' to ' +
 			P.init[1] +

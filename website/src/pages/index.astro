@@ -42,7 +42,6 @@ const G = {
 /* The figures of the opening, from the same data */
 const st = run.stats;
 const ep = perf.scenarios.uma.episode.GiuliaStd;
-const gpu = perf.platform.gpu.split(',')[0];
 const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
 const power = (m: string) => mean(G.combo.scenarios.map((s) => s.rows[m].power));
 const vsBO = Math.round((power('ComBO') / power('BO') - 1) * 100);
@@ -116,7 +115,7 @@ const AUTHORS = [
 				<div class="hero">
 					<div>
 						<p class="pill">Alpha · system-level simulator · UPV</p>
-						<h1><span class="mark">Giulia</span> simulates whole radio access networks on one GPU.</h1>
+						<h1><span class="mark">Giulia</span> simulates radio access networks.</h1>
 						<p class="lead">
 							Each user’s channel, each cell’s power, in 3GPP and ITU-R scenarios. Developed at UPV for research on
 							optimization and energy saving.
@@ -134,7 +133,7 @@ const AUTHORS = [
 				</div>
 				<ul class="kf">
 					<li style="--i:0"><b>{st.n_ue}</b><span>UEs on {st.n_cell} cells in the first episode of the template</span></li>
-					<li style="--i:1"><b>{(ep.configure_s + ep.simulation_s).toFixed(2)} s</b><span>for that episode on one {gpu}</span></li>
+					<li style="--i:1"><b>{(ep.configure_s + ep.simulation_s).toFixed(2)} s</b><span>to simulate that episode</span></li>
 					<li style="--i:2"><b>5</b><span>families of 3GPP and ITU-R channel models</span></li>
 					<li style="--i:3">
 						<b>{minus(vsBO)}%</b><span>terrestrial power with ComBO, a study built on Giulia, against global BO</span>
@@ -274,7 +273,7 @@ const AUTHORS = [
 
 		<section class="band" id="speed">
 			<div class="wrap">
-				<h2>Seconds per episode, on one GPU</h2>
+				<h2>Seconds per episode</h2>
 				<p class="sub" id="sp-sub"></p>
 				<div class="cards" id="sp-cards"></div>
 				<div class="ch" id="sp-chart"></div>
